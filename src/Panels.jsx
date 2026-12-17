@@ -98,17 +98,32 @@ export function Settings({prefs,update,lock,help}){
 }
 
 export function Themes({prefs,update}){
-  return <><div className="themes">{views.map(([id,title])=>
-    <button key={id} aria-pressed={id===prefs.theme} onClick={()=>update({theme:id})}>
-      <span style={{backgroundImage:['paper','black'].includes(id)?'none':'url(/art/'+id+'.webp)', backgroundColor:id==='paper'?'#fff3d6':'#101214'}}/>
-      {title}{id===prefs.theme&&<Check/>}</button>)}</div>
-    <Switch label="動態插畫與特效" checked={prefs.motion} onChange={motion=>update({motion})}/></>
+  const list=prefs.playlist
+  const toggle=id=>{
+    const playlist=list.includes(id)?list.filter(v=>v!==id):[...list,id]
+    update({playlist,theme:playlist.includes(prefs.theme)?prefs.theme:playlist[0],rotate:playlist.length>1})
+  }
+  return <>
+    <Switch label="動態插畫與特效" checked={prefs.motion} onChange={motion=>update({motion})}/>
+    <Switch label="自動輪播場景" checked={prefs.rotate} onChange={rotate=>update({rotate,playlist:list.length>=2?list:views.slice(0,4).map(([id])=>id)})}/>
+    {prefs.rotate&&<><label>切換間隔<select value={prefs.delay} onChange={e=>update({delay:+e.target.value})}>
+      {[10,30,60,180,300,600,900,1800].map(v=><option key={v} value={v}>{v>=60?v/60+' 分鐘':v+' 秒'}</option>)}</select></label>
+      <small>勾選要輪播的場景，關閉視窗後播放。只留一景會停止輪播。</small></>}
+    <div className="themes">{views.map(([id,title])=>
+      <div key={id} className="choice">
+        <button aria-pressed={id===prefs.theme} onClick={()=>update({theme:id,...(prefs.rotate&&!list.includes(id)?{playlist:[...list,id]}:{})})}>
+          <span style={{backgroundImage:['paper','black'].includes(id)?'none':'url(/art/'+id+'.webp)', backgroundColor:id==='paper'?'#fff9ea':'#101214'}}/>
+          {title}{id===prefs.theme&&<Check/>}</button>
+        {prefs.rotate&&<input type="checkbox" aria-label={'輪播'+title} checked={list.includes(id)} onChange={()=>toggle(id)}/>}
+      </div>)}</div>
+    <small>計時與投影時減少動態，讓畫面保持清楚。</small>
+  </>
 }
 
-export function Share({timer,theme}){
+export function Share({timer,theme,display}){
   const [copied,set]=useState(false)
-  const single=timer.plan.stages.length===1&&!timer.plan.parallel.length
-  const link=location.origin+'/?theme='+theme+(single?'&seconds='+Math.round(timer.plan.stages[0].ms/1000):'')
+  const single=!display&&timer.plan.stages.length===1&&!timer.plan.parallel.length
+  const link=location.origin+(display?'/display/':'/')+'?theme='+theme+(single?'&seconds='+Math.round(timer.plan.stages[0].ms/1000):'')
   return <div className="center"><QRCodeSVG size={210} marginSize={3} value={link} bgColor="#fff"/>
     <p>{single?'分享主題與倒數時長。':'分享網站與主題。'}不含公告、名單或計時進度。</p>
     <input aria-label="分享網址" readOnly value={link} onFocus={e=>e.target.select()}/>
@@ -117,7 +132,7 @@ export function Share({timer,theme}){
 
 export function Guide(){
   return <>
-    <p>點考試名稱編輯公告，點大數字設定時間。投影時按 F，移動滑鼠或輕觸螢幕即可叫回操作列。</p>
+    <p>在文字放映頁可編輯多張公告，使用左右方向鍵換頁。點考試名稱編輯公告，點大數字設定時間。投影時按 F，移動滑鼠或輕觸螢幕即可叫回操作列。</p>
     <div className="keys">{[['Space','開始、暫停或繼續'],['R','重設'],['F','全螢幕投影'],['M','切換鈴聲'],['L','鎖定操作'],['+ / −','增減 1 分鐘'],['?','使用指南']].map(([k,v])=><div key={k}><kbd>{k}</kbd>{v}</div>)}</div>
     <p>計時使用裝置時間。重新整理後可接續計時，請先確認時間正確。瀏覽器休眠或重新載入後可能限制聲音，考前請先試聽；投影期間請保持網頁在前景。</p>
     <a href="/exam-timer/" target="_blank" rel="noopener"><BookOpen/> 考試監考與多組計時指南</a>

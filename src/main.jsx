@@ -1,22 +1,23 @@
 import React,{useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Hourglass,Timer,Clock3,LayoutGrid,Volume2,VolumeX,Settings2,Settings,Maximize,Minimize,Play,Pause,RotateCcw,Pencil,Flag,Image,Share2,LockKeyhole,Coffee,CircleHelp,ArrowUpRight,StepForward,Bell,} from 'lucide-react'
+import {Hourglass,Timer,Clock3,LayoutGrid,Volume2,VolumeX,Settings2,Settings,Maximize,Minimize,Play,Pause,RotateCcw,Pencil,Flag,Image,Share2,LockKeyhole,Coffee,CircleHelp,ArrowUpRight,StepForward,Bell,Presentation} from 'lucide-react'
 import {minute,basic,ready,elapsed,inspect,toggle,adjust,advance,duration,wallTime,endLabel,milestones,pad} from './time'
 import {load,save,Dialog,Icon,chime,enableAudio,hub,coffee,views} from './shared'
 import {Themes,Settings as Preferences,Guide,Share,Subject,Plan} from './Panels'
 import Classroom,{classroomData} from './Classroom'
 import {Scene,Ornament} from './Scene'
-import '@fontsource-variable/noto-serif-tc'
+import Display from './Display'
+import '@fontsource-variable/chiron-goround-tc'
 import './style.css'
 
-const defaults={theme:'autumn',warnings:[5,1],sound:true,tone:'bell',volume:.55,times:true,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,awake:true,hide:true,sans:false}
+const defaults={theme:'meadow',rotate:false,delay:60,playlist:['meadow','train','sea','dream'],warnings:[5,1],sound:true,tone:'bell',volume:.55,times:true,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,awake:true,hide:true,sans:false}
 const params=new URLSearchParams(location.search)
 const fromLink=Number(params.get('seconds'))
 const initial=load('timer',ready())
-const linked=inspect(initial,Date.now()).ready
+const linked=!inspect(initial,Date.now()).active&&!initial.paused
 const blankWatch={anchor:null,offset:0,laps:[]}
 const pomodoro=()=>({stages:Array.from({length:8},(_,i)=>({name:i%2?'休息':'專注',ms:(i%2?5:25)*minute})),parallel:[]})
-const nav=[['timer',Hourglass,'倒數計時'],['watch',Timer,'碼錶'],['clock',Clock3,'時鐘'],['tools',LayoutGrid,'課堂工具']]
+const nav=[['timer',Hourglass,'倒數計時'],['watch',Timer,'碼錶'],['clock',Clock3,'時鐘'],['display',Presentation,'文字放映'],['tools',LayoutGrid,'課堂工具']]
 const titles={plan:'計時設定',subject:'考試名稱與公告',theme:'選擇場景',settings:'偏好設定',guide:'使用指南',share:'分享時墨',laps:'分圈紀錄',reset:'重設計時器',replace:'套用新的計時設定'}
 function Digits({value,fine}){
   return <span aria-label={value} className={'digits '+(value.length>5?'long ':'')+(fine?'fine':'')}>
@@ -33,12 +34,27 @@ function ClockFace({now}){
     <circle r="4" fill="var(--accent)"/></svg>
 }
 function App(){
-  const [sample,tick]=useState(Date.now)
-  const now=Math.max(sample,Date.now())
-  const [prefs,setPrefs]=useState(()=>({...defaults,...load('prefs',{}),...(views.some(([id])=>id===params.get('theme'))?{theme:params.get('theme')}:{})}))
+  const [,tick]=useState(Date.now)
+  const now=Date.now()
+  const [prefs,setPrefs]=useState(()=>{
+    const v={...defaults,...load('prefs',{})}
+    if(views.some(([id])=>id===params.get('theme')))v.theme=params.get('theme')
+    if(!views.some(([id])=>id===v.theme))v.theme=defaults.theme
+    return v
+  })
   const [timer,setTimer]=useState(()=>linked&&params.has('focus')?ready(pomodoro()):linked&&Number.isInteger(fromLink)&&fromLink>0&&fromLink<=86400?ready(basic(fromLink*1000)):initial)
   const [watch,setWatch]=useState(()=>load('watch',blankWatch))
-  const [mode,select]=useState(()=>params.has('focus')||params.has('seconds')?'timer':load('mode','timer'))
+  const [mode,choose]=useState(()=>location.pathname.startsWith('/display')?'display':params.has('focus')||params.has('seconds')?'timer':load('mode','timer'))
+  function select(next) {
+    const path=next==='display'?'/display/':'/'
+    if(location.pathname!==path) history.pushState(null,'',path)
+    choose(next)
+  }
+  useEffect(()=>{
+    const sync=()=>{choose(location.pathname.startsWith('/display')?'display':load('mode','timer'));open('');lock(false)}
+    window.addEventListener('popstate',sync)
+    return ()=>window.removeEventListener('popstate',sync)
+  },[])
   const [face,analog]=useState(false)
   const [name,setName]=useState(()=>load('subject','期中考試'))
   const [note,setNote]=useState(()=>load('note',''))
@@ -50,7 +66,7 @@ function App(){
   const [warning,warn]=useState('')
   const pending=useRef(),unlock=useRef(),toastHandle=useRef(),warnHandle=useRef(),room=useRef(classroomData())
   const close=()=>open('')
-  const isTimer=mode==='timer',isWatch=mode==='watch',clock=mode==='clock'
+  const isTimer=mode==='timer',isWatch=mode==='watch',clock=mode==='clock',display=mode==='display'
   const s=inspect(timer,now),p=timer.plan
   const multi=p.stages.length>1
   const showWarning=milestones(timer,now,prefs.warnings).length>0
@@ -58,13 +74,13 @@ function App(){
   const msg=txt=>{say(txt);clearTimeout(toastHandle.current);toastHandle.current=setTimeout(()=>say(''),2400)}
   const go=()=>{
     const t=Date.now()
-    if(clock||locked)return
+    if(clock||locked||display)return
     if(isTimer)setTimer(toggle(timer,t))
     else setWatch(w=>({...w,anchor:w.anchor?null:t,offset:elapsed(w,t)}))
     tick(t)
   }
   const reset=()=>{
-    if(locked||clock)return
+    if(locked||clock||display)return
     if((isTimer&&(s.active||timer.paused))||(isWatch&&(watch.anchor||watch.offset))) open('reset')
     else if(isTimer)setTimer(ready(p))
   }
@@ -115,9 +131,21 @@ function App(){
   useEffect(()=>save('timer',timer),[timer])
   useEffect(()=>save('watch',watch),[watch])
   useEffect(()=>save('prefs',prefs),[prefs])
-  useEffect(()=>save('mode',mode),[mode])
+  useEffect(()=>{if(!display)save('mode',mode)},[mode])
+  useEffect(()=>{
+    if(!prefs.rotate||prefs.playlist.length<2||panel==='theme')return
+    const id=setTimeout(()=>{
+      const next=prefs.playlist[(prefs.playlist.indexOf(prefs.theme)+1)%prefs.playlist.length]
+      update({theme:next})
+    },prefs.delay*1000)
+    return ()=>clearTimeout(id)
+  },[prefs.rotate,prefs.delay,prefs.playlist,prefs.theme,panel==='theme'])
   useEffect(()=>{save('subject',name);save('note',note)},[name,note])
-  const awake=prefs.awake&&(s.active||!!watch.anchor||full||clock)
+  useEffect(()=>{
+    const tag=document.querySelector('link[rel=canonical]')
+    if(tag)tag.href='https://exam.sectools.tw/'+(display?'display/':'')
+  },[display])
+  const awake=prefs.awake&&(s.active||!!watch.anchor||full||clock||display)
   useEffect(()=>{
     if(!awake||!navigator.wakeLock)return
     let ended=false,wake
@@ -180,14 +208,14 @@ function App(){
     return ()=>window.removeEventListener('keydown',key)
   })
   const value=isTimer?duration(s.waiting?-s.played:s.left):isWatch?duration(elapsed(watch,now),false):wallTime(now)
-  useEffect(()=>{document.title=isTimer&&!s.ready?value+' · '+name+'｜時墨':isWatch?'線上碼錶｜時墨':clock?'全螢幕時鐘｜時墨':'時墨｜考試倒數計時器、全螢幕時鐘與課堂工具'},[mode,value,name,s.ready])
+  useEffect(()=>{document.title=display?'文字放映｜中場休息與全螢幕公告｜時墨':isTimer&&!s.ready?value+' · '+name+'｜時墨':isWatch?'線上碼錶｜時墨':clock?'全螢幕時鐘｜時墨':'時墨｜考試倒數計時器、全螢幕時鐘與課堂工具'},[mode,value,name,s.ready])
   const active=isTimer?s.active&&!s.waiting:watch.anchor
   const label=isTimer?(s.waiting?'立即開始':s.done?'再次開始':s.active?'暫停計時':timer.paused?'繼續計時':'開始計時'):(watch.anchor?'暫停碼錶':watch.offset?'繼續計時':'開始碼錶')
   const title=isTimer?(s.waiting?'距離開考':s.done?(multi?'計時結束':'時間到，請停筆'):s.mainOver?'主計時結束':multi?p.stages[s.index].name:name):clock?new Intl.DateTimeFormat('zh-TW',{month:'long',day:'numeric',weekday:'long'}).format(now):'正向計時'
   const big=idle||locked
   const plain=['paper','black'].includes(prefs.theme)
   return <div className={'app '+(big?'clean ':'')+(prefs.sans?'sans ':'')+(isTimer&&(s.mainOver||showWarning)?'warning ':'')+(full?'project ':'')+(prefs.motion?'':'still ')} data-theme={prefs.theme}>
-    <Scene theme={prefs.theme} animate={prefs.motion&&!plain&&!big}/>
+    <Scene theme={prefs.theme} animate={prefs.motion&&!plain} quiet={big||(isTimer&&s.active)||(isWatch&&!!watch.anchor)}/>
     <header className="topbar chrome" inert={big}>
       <button className="brand" onClick={()=>open('guide')} title="關於時墨"><img src="/mark.svg" alt=""/><span>時墨</span></button>
       <nav aria-label="計時模式">{nav.map(([id,Glyph,title])=><button key={id} aria-pressed={mode===id} onClick={()=>id==='tools'?open('tools'):select(id)}><Glyph/>{title}</button>)}</nav>
@@ -198,7 +226,7 @@ function App(){
         <Icon label={full?'離開全螢幕':'全螢幕投影'} icon={full?Minimize:Maximize} onClick={toggleFull}/>
       </div>
     </header>
-    <main className={'stage '+(multi&&isTimer?'sequence ':'')+(isTimer&&(note||s.groups.length)?'compact ':'')+(clock?'clock ':'')+(isWatch?'watch ':'')}>
+    {display?<Display now={now} big={big} locked={locked} panel={panel} open={open}/>:<main className={'stage '+(multi&&isTimer?'sequence ':'')+(isTimer&&(note||s.groups.length)?'compact ':'')+(clock?'clock ':'')+(isWatch?'watch ':'')}>
       <h1><Ornament/><button className={title.length>12?'lengthy':''} disabled={!isTimer||locked} onClick={()=>open('subject')}>{title}{isTimer&&!big&&!s.done&&<Pencil/>}</button><Ornament/></h1>
       {multi&&isTimer&&!s.done&&<button disabled={locked} className="stageCount" onClick={()=>open('subject')}>{name} · 第 {s.index+1} / {p.stages.length} 段</button>}
       {clock&&face?<ClockFace now={now}/>:<button className="display" disabled={!isTimer||locked} aria-label={isTimer?'設定倒數時間 '+value:value} onClick={()=>open('plan')}>
@@ -226,20 +254,20 @@ function App(){
             {s.index<p.stages.length-1&&<button onClick={()=>setTimer(advance(timer,Date.now()))}><StepForward/>下一段</button>}</>}
           <button onClick={()=>lock(true)}><LockKeyhole/>鎖定</button></>}
       </div>}
-    </main>
+    </main>}
     <footer className="chrome" inert={big}>
       <a href={coffee} target="_blank" rel="noopener" className="coffee" aria-label="Buy Me a Coffee 請我喝杯咖啡"><Coffee/>請我喝杯咖啡</a>
       <div className="links"><button onClick={()=>open('guide')}><CircleHelp/>使用說明</button><button onClick={()=>open('share')}><Share2/>分享</button><a href={hub} target="_blank" rel="noopener">SecTools.tw<ArrowUpRight/></a></div>
     </footer>
     {locked&&<button className="unlock" onPointerDown={()=>{unlock.current=setTimeout(()=>lock(false),1000)}} onKeyDown={e=>{if(!e.repeat&&[' ','Enter'].includes(e.key))unlock.current=setTimeout(()=>lock(false),1000)}} onKeyUp={()=>clearTimeout(unlock.current)} onPointerUp={()=>clearTimeout(unlock.current)} onPointerCancel={()=>clearTimeout(unlock.current)} onPointerLeave={()=>clearTimeout(unlock.current)}><LockKeyhole/>長按解鎖</button>}
     <div role="status" aria-live="polite" className={'toast '+(snack||warning?'visible':'')}>{warning&&<Bell/>}{warning||snack}</div>
-    {panel&&(titles[panel]?<Dialog key={panel} title={titles[panel]} close={close}>
+    {panel&&panel!=='edit'&&(titles[panel]?<Dialog key={panel} title={titles[panel]} close={close}>
       {panel==='plan'&&<Plan timer={timer} apply={apply}/>}
       {panel==='subject'&&<Subject name={name} note={note} apply={(n,v)=>{setName(n);setNote(v);select('timer');close()}}/>}
       {panel==='theme'&&<Themes prefs={prefs} update={update}/>}
       {panel==='settings'&&<Preferences prefs={prefs} update={update} lock={()=>{close();lock(true)}} help={()=>open('guide')}/>}
       {panel==='guide'&&<Guide/>}
-      {panel==='share'&&<Share timer={timer} theme={prefs.theme}/>}
+      {panel==='share'&&<Share timer={timer} theme={prefs.theme} display={display}/>}
       {panel==='laps'&&watch.laps.map((t,i)=><div className="lap" key={i}>第 {i+1} 圈<b>{duration(t,false)}.{pad(Math.floor(t/10)%100)}</b>+{((t-(watch.laps[i-1]||0))/1000).toFixed(2)} 秒</div>)}
       {['reset','replace'].includes(panel)&&<><p>{panel==='replace'?'目前的倒數將會停止，並改用新設定。':isWatch?'清除碼錶與所有分圈紀錄？':'結束本次計時並回到原始時長？'}</p><div className="entry"><button className="soft" onClick={close}>取消</button>
         <button className="primary" onClick={()=>{

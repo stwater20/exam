@@ -3,7 +3,7 @@ import {X,ChevronLeft} from 'lucide-react'
 
 export const coffee = 'https://buymeacoffee.com/stwater20'
 export const hub = 'https://sectools.tw/tools/?utm_source=exam&utm_medium=referral&utm_campaign=classroom'
-export const views = [['autumn','金秋山水'],['winter','雪映寒江'],['coast','晴日海岸'],['night','星夜山湖'],['paper','素色宣紙'],['black','黑底白字']]
+export const views = [['meadow','暖陽草地'],['train','森林小火車'],['sea','鯨魚泡泡'],['dream','晚安星球'],['paper','奶油白'],['black','黑底白字']]
 export function Icon({label,icon:Glyph, className='',...props}) {
   return <button type="button" className={'icon '+className} aria-label={label} title={label} {...props}><Glyph aria-hidden="true"/></button>
 }

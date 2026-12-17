@@ -29,14 +29,27 @@ for (const [slug,name,description,cta,query,sections] of guides){
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'Article',headline:name,description,url,image:base+'og.jpg',author:{'@type':'Organization',name:'SecTools.tw',url:'https://sectools.tw/'}})}</script>
 <style>body{margin:0;background:#fff8e8;color:#472619;font:18px/1.95 system-ui}header{padding:8vh 6vw 12vh;text-align:center;background:linear-gradient(#fff2d690,#fff2d67a),url(/art/autumn.webp) center/cover}article,footer{max-width:720px;margin:auto;padding:32px 6vw}h1,h2{font-family:serif;line-height:1.4;text-wrap:balance}h1{font-size:clamp(28px,4vw,48px)}h2{margin-top:1.6em}a{color:#9e301a;display:inline-block;margin-right:1em;font-weight:600}.cta{padding:10px 24px;background:#aa331a;color:#fff;border-radius:10px;text-decoration:none;margin:0}footer{border-top:1px solid #d5ac80;font-size:16px}</style></head>
 <body><header><a href="/">時墨</a><h1>${name}</h1><p>${description}</p><a class="cta" href="/${query}">${cta}</a></header><article>${sections.map(([h,p])=>'<h2>'+h+'</h2><p>'+p+'</p>').join('')}<a href="/${query}">${cta} →</a></article>
-<footer>${guides.filter(g=>g[0]!==slug).map(([s,n])=>'<a href="/'+s+'/">'+n+'</a>').join('')}<br><a href="https://sectools.tw/tools/?utm_source=exam&amp;utm_medium=referral&amp;utm_campaign=guide">SecTools.tw 免費工具</a><a href="https://buymeacoffee.com/stwater20">Buy Me a Coffee</a></footer></body></html>`)
+<footer><a href="/display/">全螢幕文字放映</a>${guides.filter(g=>g[0]!==slug).map(([s,n])=>'<a href="/'+s+'/">'+n+'</a>').join('')}<br><a href="https://sectools.tw/tools/?utm_source=exam&amp;utm_medium=referral&amp;utm_campaign=guide">SecTools.tw 免費工具</a><a href="https://buymeacoffee.com/stwater20">Buy Me a Coffee</a></footer></body></html>`)
 }
-const pages=['/',...guides.map(([slug])=>'/'+slug+'/')]
+await mkdir('dist/display',{recursive:true})
+const display=(await readFile('dist/index.html','utf8'))
+  .replaceAll('時墨｜考試倒數計時器、全螢幕時鐘與課堂工具','文字放映｜中場休息與全螢幕公告｜時墨')
+  .replace('時墨｜全螢幕考試倒數計時器','時墨｜全螢幕文字放映')
+  .replaceAll('https://exam.sectools.tw/"','https://exam.sectools.tw/display/"')
+  .replace(/<meta name="description".*?>/,'<meta name="description" content="免費全螢幕文字放映工具。輸入中場休息、回場時間、考場公告或會議訊息，投影大字與輪播多張公告，也能自訂動態插畫。">')
+  .replace(/<meta property="og:description".*?>/,'<meta property="og:description" content="投影自訂大字、休息時間、回場通知及多張輪播公告。">')
+  .replaceAll('時墨考試倒數計時器','時墨文字放映')
+  .replace('Shimo Exam Timer','Shimo Display')
+  .replace('時墨 · 考試倒數計時器','時墨 · 全螢幕文字放映')
+  .replace('全螢幕倒數、碼錶、時鐘、投影提醒與課堂工具','中場休息、回場時間、多張公告自動輪播')
+  .replace(/"featureList":\[.*?\]/,'"featureList":["大字放映","中場休息公告","自動換頁"]')
+await put('display/index.html',display)
+const pages=['/','/display/',...guides.map(([slug])=>'/'+slug+'/')]
 await put('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+pages.map(url=>'<url><loc>'+base+url.slice(1)+'</loc></url>').join('\n')+'\n</urlset>\n')
 await put('404.html','<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="robots" content="noindex"><title>找不到頁面｜時墨</title><h1>找不到這個頁面</h1><a href="/">回到時墨考試計時器</a></html>')
 for(const size of [192,512]) await sharp('public/mark.svg').resize(size,size).png().toFile('dist/icon-'+size+'.png')
-for(const font of ['noto-serif-tc','source-serif-4'])await copyFile('node_modules/@fontsource-variable/'+font+'/LICENSE','dist/'+font+'-license.txt')
-const assets=(await readdir('dist/assets')).filter(n=>!n.includes('noto-serif-tc')).map(n=>'/assets/'+n)
+for(const font of ['chiron-goround-tc','nunito'])await copyFile('node_modules/@fontsource-variable/'+font+'/LICENSE','dist/'+font+'-license.txt')
+const assets=(await readdir('dist/assets')).filter(n=>!n.includes('chiron-goround-tc')).map(n=>'/assets/'+n)
 const files=[...pages,...assets,...(await readdir('dist/art')).map(n=>'/art/'+n),'/manifest.webmanifest','/mark.svg','/icon-192.png','/icon-512.png']
 const hash=createHash('sha256')
 for (const path of files) hash.update(await readFile('dist'+(path.endsWith('/')?path+'index.html':path)))
