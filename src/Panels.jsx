@@ -3,6 +3,7 @@ import { Check, Plus, Trash2, AudioLines, Copy, Coffee, BookOpen } from 'lucide-
 import { QRCodeSVG } from 'qrcode.react'
 import { minute, wallTime, nextTime, basic, duration } from './time'
 import { Icon, Switch, views, enableAudio, chime, coffee, hub } from './shared'
+import { displayPage } from './seo'
 
 export function Subject({ name, note, apply }) {
   return (
@@ -445,13 +446,12 @@ export function Share({ timer, theme, display }) {
   )
 }
 
-export function Guide() {
+export const Guide = React.memo(function Guide({ page }) {
   return (
     <>
-      <p>
-        在文字放映頁可編輯多張公告，使用左右方向鍵換頁。點考試名稱編輯公告，點大數字設定時間。投影時按
-        F，移動滑鼠或輕觸螢幕即可叫回操作列。
-      </p>
+      <strong>{page.heading}</strong>
+      <p>{page.description}</p>
+      <p>{page.help}移動滑鼠或輕觸螢幕即可叫回操作列。</p>
       <div className="keys">
         {[
           ['Space', '開始、暫停或繼續'],
@@ -469,16 +469,25 @@ export function Guide() {
         ))}
       </div>
       <p>
-        計時使用裝置時間。重新整理後可接續計時，請先確認時間正確。瀏覽器休眠或重新載入後可能限制聲音，考前請先試聽；投影期間請保持網頁在前景。
+        計時使用裝置時間。重新整理後可接續計時，請先確認時間正確。裝置休眠或網頁重新載入可能影響鈴聲，考前請先試聽，投影期間請保持網頁在前景。
       </p>
+      {page === displayPage ? (
+        <a href="/" target="_blank" rel="noopener">
+          <BookOpen /> 開啟考試倒數計時器
+        </a>
+      ) : (
+        <a href="/display/" target="_blank" rel="noopener">
+          <BookOpen /> 中場休息與全螢幕大字顯示
+        </a>
+      )}
       <a href="/exam-timer/" target="_blank" rel="noopener">
-        <BookOpen /> 考試監考與多組計時指南
+        <BookOpen /> 監考投影與延長作答時間
       </a>
       <a href="/classroom/" target="_blank" rel="noopener">
-        <BookOpen /> 教室投影與互動教學
+        <BookOpen /> 課堂隨機抽籤、點名與分組
       </a>
       <a href="/pomodoro/" target="_blank" rel="noopener">
-        <BookOpen /> 讀書番茄鐘使用方法
+        <BookOpen /> 線上番茄鐘與讀書計時
       </a>
       <small>
         時墨由 SecTools.tw 製作。計時、公告與偏好存在此瀏覽器，課堂名單只留在本頁記憶體，重新整理即清除。
@@ -491,4 +500,4 @@ export function Guide() {
       </a>
     </>
   )
-}
+})

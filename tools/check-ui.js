@@ -17,6 +17,17 @@ try {
   page.setDefaultTimeout(4500)
   await page.goto(base)
   await page.waitForSelector('.digits')
+  async function checkPage(path, keyword) {
+    const canonical = 'https://exam.sectools.tw' + path
+    assert.ok((await page.title()).includes(keyword))
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), canonical)
+    assert.equal(await page.locator('meta[property="og:url"]').getAttribute('content'), canonical)
+    const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent())
+    assert.equal(schema.url, canonical)
+    assert.equal(schema.description, await page.locator('meta[name="description"]').getAttribute('content'))
+    assert.ok(schema.name.includes(keyword))
+  }
+  await checkPage('/', '考試倒數計時器')
   await page.evaluate(() => document.fonts.ready)
   for (const [width, height] of [
     [1440, 900],
@@ -125,6 +136,7 @@ try {
   await shot('smallLong')
   await page.setViewportSize({ width: 1366, height: 768 })
   await click('文字放映')
+  await checkPage('/display/', '大字顯示')
   await click('編輯文字')
   await click('新增')
   await click('請保持安靜')
@@ -132,8 +144,9 @@ try {
   await click('儲存並放映')
   await shot('broadcast')
   await click('上一張')
-  await page.getByText('中場休息').waitFor()
+  await page.getByRole('heading', { name: '中場休息', exact: true }).waitFor()
   await page.reload()
+  await checkPage('/display/', '大字顯示')
   await click('下一張')
   await page.getByText('請保持安靜').waitFor()
   await click('自動換頁')
@@ -144,8 +157,9 @@ try {
   await shot('options')
   await click('關閉')
   await page.locator('[data-theme=train]').waitFor({ timeout: 12500 })
-  await page.getByText('中場休息').waitFor()
+  await page.getByRole('heading', { name: '中場休息', exact: true }).waitFor()
   await click('倒數計時')
+  await checkPage('/', '考試倒數計時器')
   await shot('train')
   assert.deepEqual(errors, [])
   console.log('UI checks passed')

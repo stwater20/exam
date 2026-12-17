@@ -1,56 +1,68 @@
 import { mkdir, writeFile, readFile, readdir, copyFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
+import { base } from '../src/seo.js'
 
-const base = 'https://exam.sectools.tw/'
 const guides = [
   [
     'exam-timer',
-    '考試倒數計時器與監考投影指南',
-    '在一張投影片大的畫面裡安排開考、讀題、交卷與延長作答時間。',
-    '開始考試倒數',
-    '',
+    '監考投影指南｜如何設定考試時間與交卷提醒',
+    '大學期中考、期末考或模擬考，如何用全螢幕計時器提醒交卷？從 50 分鐘倒數開始，示範指定結束時間、讀題與作答分段，以及同場考生延長作答的設定。',
+    '開啟 50 分鐘倒數',
+    '?seconds=3000',
     [
       [
-        '準備一場 50 分鐘的考試',
-        '先核對電腦時鐘，點「期中考試」填入科目和公告，例如「請在答案紙右上角填寫學號」。選 50 分鐘，或點大數字設定時、分、秒。若 09:10 開考，計時器會顯示 10:00 結束。按 F 全螢幕投影，留幾秒讓操作列收起。',
+        '考試計時器怎麼投影到教室大螢幕？',
+        '把電腦接上投影機，確認教室螢幕看得到計時器，再核對電腦時鐘。點「期中考試」填入科目和公告，例如「請在答案紙右上角填寫學號」。選 50 分鐘，09:10 開始計時，畫面就會顯示 10:00 結束。按 F 全螢幕投影，幾秒後操作列會收起。',
       ],
       [
-        '指定時間交卷或預約開考',
-        '已知下課鐘是 10:00，可在「指定結束」輸入 10:00 後立即開始倒數。若要等到 09:10 才開考，改選「倒數時長」並啟用「預約自動開始」。兩種情況都會把已過的時刻解讀為明天。暫停或加時會順延交卷時間。',
+        '晚開考 5 分鐘，怎麼在下課鐘響時準時交卷？',
+        '假設 09:15 才發完考卷，仍要在 10:00 收卷。點大數字，選「指定結束」，輸入 10:00 後立即倒數，就會剩下 45 分鐘。若全班已經準備好，想等到整點才開考，改選「倒數時長」並啟用「預約自動開始」。已過的時刻會算到明天，暫停或加時會順延交卷時間。',
+      ],
+      [
+        '90 分鐘考試如何提醒最後 5 分鐘？',
+        '開啟<a href="/?seconds=5400">90 分鐘倒數</a>，在偏好設定的「剩餘時間提醒」確認「5 分」已選取。若 13:30 開始、15:00 交卷，14:55 就會出現提醒。試場要保持安靜時，按 M 關閉音效，仍可看到畫面提示。',
       ],
       [
         '自動切換讀題、作答與檢查',
         '在「分段計時」依序輸入讀題 5 分、作答 50 分、檢查 5 分。三段合計一小時，畫面會顯示目前階段的倒數與結束時間。若讀題提早結束，按「下一段」立即開始作答。',
       ],
       [
-        '同一試場有不同交卷時間',
+        '延長作答時間的考生如何分組計時？',
         '改用「多組計時」。例如主組 60 分鐘，延長 25% 的組別共 75 分鐘。可再加其他組別，請用中性的組別名稱。主組歸零後，延長組會繼續倒數。中途按加減分鐘只調整主計時，暫停則會全體暫停。',
       ],
       [
-        '考前試播與防誤觸',
-        '在偏好設定確認剩餘提醒、試聽鈴聲，並從教室後排查看字級。可用黑底白字和無襯線數字提高對比。按 L 鎖定，長按鎖頭一秒解鎖。保持網頁在前景並準備備用時鐘，裝置休眠可能讓鈴聲延遲。',
+        '監考時如何防止誤觸？',
+        '考前先試聽鈴聲，並從教室後排查看字級。可用黑底白字和無襯線數字提高對比。按 L 鎖定，長按鎖頭一秒解鎖。保持網頁在前景並準備備用時鐘，裝置休眠可能讓鈴聲延遲。',
+      ],
+      [
+        '兩場考試之間怎麼顯示回場時間？',
+        '切到<a href="/display/">全螢幕大字顯示</a>，按「編輯文字」寫下「中場休息」，設定 15:20 回場。若下一場要換教室，再加一張考場公告，開啟自動換頁。也可以看 <a href="https://sectools.tw/archives/2551">SecTools.tw 的監考與中場休息操作範例</a>。',
       ],
     ],
   ],
   [
     'classroom',
-    '課堂工具與教室投影操作指南',
-    '用隨機點名、分組、電子白板、計分與 QR Code 安排一次小組課。',
+    '課堂工具｜隨機抽籤點名、分組與教室計時器',
+    '老師可用座號或名單進行不重複抽籤。以 32 位學生分成 6 組為例，示範如何用隨機分組工具安排討論、投影 10 分鐘倒數，再用電子白板記錄各組答案。',
     '開啟課堂工具',
     '?tools',
     [
       [
-        '先分組，再公布討論題',
+        '隨機分組工具怎麼分配人數？',
         '選「隨機分組」，貼上一行一人的名單或直接建立座號。以 32 人分成 6 組為例，兩組各 6 人，另四組各 5 人。按「放大投影」讓學生確認組別。人數有變動時可回到原畫面重分。',
       ],
       [
-        '分享教材與計時',
-        '開啟 QR Code，貼上已授權班級閱讀的教材網址，讓學生掃描。再用「投影公告」寫下任務，設定 10 分鐘倒數。安靜閱讀時使用紅燈，輕聲討論切換黃燈，自由發表切換綠燈。',
+        '小組討論如何用課堂計時器倒數 10 分鐘？',
+        '開啟 QR Code，貼上教材網址讓學生掃描，再用「投影公告」寫下任務。回到倒數畫面選「10 分」，按「開始計時」。也可以事先開好<a href="/?seconds=600">10 分鐘倒數計時器</a>，上課時按空白鍵開始。',
       ],
       [
-        '整理想法、抽人分享',
-        '電子白板可用不同筆色列出各組觀點，課後下載圖檔。「隨機點名」每次抽出一筆尚未選過的項目。若姓名重複，先在姓名前加座號，便於區分。用「分組計分」逐一記錄各組分數。',
+        '如何用座號隨機抽籤，讓同一人不重複上台？',
+        '開啟「隨機點名」，填入最後座號，按「使用座號」。有缺席或跳號時，先在名單刪除對應的那一行，再按「抽出下一位」。每次會從尚未抽過的名單抽一筆。若使用姓名，請先移除重複資料，並在同名學生前加上座號。',
+      ],
+      [
+        '怎麼保存電子白板上的討論結果？',
+        '在「電子白板」用不同筆色列出各組觀點，按「下載圖片」就能留給下堂課使用。要記錄搶答得分，可回到課堂工具選「分組計分」。',
       ],
       [
         '教室資料如何保存？',
@@ -60,22 +72,26 @@ const guides = [
   ],
   [
     'pomodoro',
-    '讀書番茄鐘與分段計時器',
-    '用四回合 25 分鐘專注、5 分鐘休息安排兩小時讀書進度。',
+    '線上番茄鐘｜25 分鐘專注、5 分鐘休息的讀書計時器',
+    '用免費的線上番茄鐘安排兩小時自習。每回合專注 25 分鐘、休息 5 分鐘，計時器自動切換四回合。可自訂各段時間，在圖書館也能靜音使用。',
     '開啟四回合番茄鐘',
     '?focus',
     [
       [
-        '先把兩小時分成四個任務',
-        '第一回整理上課筆記，第二回遮住答案做題，第三回重做錯題，第四回不看講義列出重點。每回合 25 分鐘，接一段 5 分鐘的休息。四回合合計 100 分鐘專注和 20 分鐘休息。',
+        '番茄鐘讀書法怎麼用？',
+        '先挑一個能在 25 分鐘內完成的小任務，例如重做昨天的三題錯題。開啟番茄鐘，按「開始計時」。專注時間結束後，畫面會換成 5 分鐘休息，起身喝水或伸展，再回來做下一個任務。',
       ],
       [
-        '讓計時器自動換段',
-        '點上方按鈕載入四回合，按開始計時。若已有其他倒數，先確認或結束該次計時，再從課堂工具選番茄鐘。需要改變節奏時，點大數字進入分段設定，修改各段長度及名稱。',
+        '兩小時可以讀幾個番茄鐘？',
+        '用時墨預設的四回合，合計 100 分鐘專注和 20 分鐘休息。可以在晚上 7 點整理筆記、7 點半做題、8 點訂正、8 點半複習，到 9 點結束。',
+      ],
+      [
+        '番茄鐘計時器可以自訂時間嗎？',
+        '載入四回合後，點大數字進入「分段計時」，修改每段的長度和名稱。想在最後多休息一會，可以只把最後一次休息改為 15 分鐘。若已有其他倒數，請先結束該次計時，再從課堂工具選番茄鐘。',
       ],
       [
         '靜音自習或模擬考',
-        '在圖書館可用 M 關閉鈴聲，僅看進度與文字提醒。若要模擬整場考試，切回倒數時長，在 50 分或 90 分的單次計時中完成練習。用碼錶記錄每題完成的時間，找出最耗時的題型。',
+        '在圖書館可按 M 關閉鈴聲，僅看進度與文字提醒。若要模擬整場考試，可改用<a href="/?seconds=3000">50 分鐘倒數</a>或<a href="/?seconds=5400">90 分鐘倒數</a>。想找出最耗時的題型，可切到線上碼錶，每完成一題就按一次「記錄分圈」。',
       ],
     ],
   ],
@@ -89,9 +105,9 @@ for (const [slug, name, description, cta, query, sections] of guides) {
     `<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${name}｜時墨</title>
 <meta name="description" content="${description}"><link rel="canonical" href="${url}"><link rel="icon" href="/mark.svg"><meta property="og:image" content="${base}og.jpg"><meta property="og:type" content="article"><meta property="og:title" content="${name}"><meta property="og:url" content="${url}"><meta property="og:description" content="${description}">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: name, description, url, image: base + 'og.jpg', author: { '@type': 'Organization', name: 'SecTools.tw', url: 'https://sectools.tw/' } })}</script>
-<style>body{margin:0;background:#fff8e8;color:#472619;font:18px/1.95 system-ui}header{padding:8vh 6vw 12vh;text-align:center;background:linear-gradient(#fff2d690,#fff2d67a),url(/art/autumn.webp) center/cover}article,footer{max-width:720px;margin:auto;padding:32px 6vw}h1,h2{font-family:serif;line-height:1.4;text-wrap:balance}h1{font-size:clamp(28px,4vw,48px)}h2{margin-top:1.6em}a{color:#9e301a;display:inline-block;margin-right:1em;font-weight:600}.cta{padding:10px 24px;background:#aa331a;color:#fff;border-radius:10px;text-decoration:none;margin:0}footer{border-top:1px solid #d5ac80;font-size:16px}</style></head>
-<body><header><a href="/">時墨</a><h1>${name}</h1><p>${description}</p><a class="cta" href="/${query}">${cta}</a></header><article>${sections.map(([h, p]) => '<h2>' + h + '</h2><p>' + p + '</p>').join('')}<a href="/${query}">${cta} →</a></article>
-<footer><a href="/display/">全螢幕文字放映</a>${guides
+<style>body{margin:0;background:#fff8e8;color:#472619;font:18px/1.95 system-ui}header{padding:8vh 6vw 12vh;text-align:center;background:linear-gradient(#fff2d690,#fff2d67a),url(/art/meadow.webp) center/cover}article,footer{max-width:720px;margin:auto;padding:32px 6vw}header p{max-width:680px;margin:1em auto 1.5em;text-wrap:pretty}article p a{display:inline;margin:0 .15em}h1,h2{line-height:1.4;text-wrap:balance}h1{font-size:clamp(28px,4vw,48px)}h2{margin-top:1.6em}a{color:#9e301a;display:inline-block;margin-right:1em;font-weight:600}.cta{padding:10px 24px;background:#aa331a;color:#fff;border-radius:10px;text-decoration:none;margin:0}footer{border-top:1px solid #d5ac80;font-size:16px}</style></head>
+<body><header><a href="/">時墨考試倒數計時器</a><h1>${name}</h1><p>${description}</p><a class="cta" href="/${query}">${cta}</a></header><article>${sections.map(([h, p]) => '<h2>' + h + '</h2><p>' + p + '</p>').join('')}<a href="/${query}">${cta} →</a></article>
+<footer><a href="/display/">中場休息與全螢幕大字顯示</a>${guides
       .filter((g) => g[0] !== slug)
       .map(([s, n]) => '<a href="/' + s + '/">' + n + '</a>')
       .join(
@@ -99,25 +115,6 @@ for (const [slug, name, description, cta, query, sections] of guides) {
       )}<br><a href="https://sectools.tw/tools/?utm_source=exam&amp;utm_medium=referral&amp;utm_campaign=guide">SecTools.tw 免費工具</a><a href="https://buymeacoffee.com/stwater20">Buy Me a Coffee</a></footer></body></html>`,
   )
 }
-await mkdir('dist/display', { recursive: true })
-const display = (await readFile('dist/index.html', 'utf8'))
-  .replaceAll('時墨｜考試倒數計時器、全螢幕時鐘與課堂工具', '文字放映｜中場休息與全螢幕公告｜時墨')
-  .replace('時墨｜全螢幕考試倒數計時器', '時墨｜全螢幕文字放映')
-  .replaceAll('https://exam.sectools.tw/"', 'https://exam.sectools.tw/display/"')
-  .replace(
-    /<meta name="description".*?>/,
-    '<meta name="description" content="免費全螢幕文字放映工具。輸入中場休息、回場時間、考場公告或會議訊息，投影大字與輪播多張公告，也能自訂動態插畫。">',
-  )
-  .replace(
-    /<meta property="og:description".*?>/,
-    '<meta property="og:description" content="投影自訂大字、休息時間、回場通知及多張輪播公告。">',
-  )
-  .replaceAll('時墨考試倒數計時器', '時墨文字放映')
-  .replace('Shimo Exam Timer', 'Shimo Display')
-  .replace('時墨 · 考試倒數計時器', '時墨 · 全螢幕文字放映')
-  .replace('全螢幕倒數、碼錶、時鐘、投影提醒與課堂工具', '中場休息、回場時間、多張公告自動輪播')
-  .replace(/"featureList":\[.*?\]/, '"featureList":["大字放映","中場休息公告","自動換頁"]')
-await put('display/index.html', display)
 const pages = ['/', '/display/', ...guides.map(([slug]) => '/' + slug + '/')]
 await put(
   'sitemap.xml',

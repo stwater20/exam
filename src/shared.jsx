@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useId, useRef } from 'react'
 import { X, ChevronLeft } from 'lucide-react'
 
 export const coffee = 'https://buymeacoffee.com/stwater20'
@@ -18,17 +18,19 @@ export function Icon({ label, icon: Glyph, className = '', ...props }) {
     </button>
   )
 }
-export function Dialog({ title, back, close, children, wide = false }) {
+export function Dialog({ title, back, close, children, wide = false, visible = true }) {
   const ref = useRef()
+  const titleId = useId()
   useEffect(() => {
+    if (!visible) return
     const el = ref.current
     el.showModal()
     return () => el.close()
-  }, [])
+  }, [visible])
   return (
     <dialog
       ref={ref}
-      aria-labelledby="dialogTitle"
+      aria-labelledby={titleId}
       className={wide ? 'wide' : ''}
       onCancel={(e) => {
         e.preventDefault()
@@ -41,7 +43,7 @@ export function Dialog({ title, back, close, children, wide = false }) {
       <div className="sheet">
         <header>
           {back && <Icon label="返回" icon={ChevronLeft} onClick={back} />}
-          <h2 id="dialogTitle">{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           <Icon icon={X} label="關閉" onClick={close} />
         </header>
         <div className="sheetBody">{children}</div>

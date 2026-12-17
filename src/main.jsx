@@ -45,6 +45,7 @@ import { Themes, Settings as Preferences, Guide, Share, Subject, Plan } from './
 import Classroom, { classroomData } from './Classroom'
 import { Scene, Ornament } from './Scene'
 import Display from './Display'
+import { timerPage, displayPage, updateMetadata } from './seo'
 import '@fontsource-variable/chiron-goround-tc'
 import './style.css'
 
@@ -423,17 +424,18 @@ function App() {
     : isWatch
       ? duration(elapsed(watch, now), false)
       : wallTime(now)
+  const page = display ? displayPage : timerPage
+  useEffect(() => updateMetadata(page), [page])
   useEffect(() => {
-    document.title = display
-      ? '文字放映｜中場休息與全螢幕公告｜時墨'
-      : isTimer && !s.ready
+    document.title =
+      isTimer && !s.ready
         ? value + ' · ' + name + '｜時墨'
         : isWatch
           ? '線上碼錶｜時墨'
           : clock
             ? '全螢幕時鐘｜時墨'
-            : '時墨｜考試倒數計時器、全螢幕時鐘與課堂工具'
-  }, [mode, value, name, s.ready])
+            : page.title
+  }, [page, isTimer, isWatch, clock, value, name, s.ready])
   const active = isTimer ? s.active && !s.waiting : watch.anchor
   const label = isTimer
     ? s.waiting
@@ -736,7 +738,11 @@ function App() {
         {warning && <Bell />}
         {warning || snack}
       </div>
+      <Dialog title={titles.guide} visible={panel === 'guide'} close={close}>
+        <Guide page={page} />
+      </Dialog>
       {panel &&
+        panel !== 'guide' &&
         panel !== 'edit' &&
         (titles[panel] ? (
           <Dialog key={panel} title={titles[panel]} close={close}>
@@ -765,7 +771,6 @@ function App() {
                 help={() => open('guide')}
               />
             )}
-            {panel === 'guide' && <Guide />}
             {panel === 'share' && <Share timer={timer} theme={prefs.theme} display={display} />}
             {panel === 'laps' &&
               watch.laps.map((t, i) => (
