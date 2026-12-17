@@ -1,0 +1,24 @@
+{
+  "name": "shimo-exam-timer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "test": "node --test tests/*.test.js",
+    "build": "vite build && node tools/pages.js",
+    "preview": "vite preview --host 127.0.0.1",
+    "check:ui": "node tools/check-ui.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-serif-tc": "^5.3.2",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
+    "lucide-react": "^1.94.0",
+    "playwright-core": "^1.66.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.4"
+  }
+}
