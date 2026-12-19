@@ -696,7 +696,7 @@ function App() {
           target="_blank"
           rel="noopener"
           className="coffee"
-          aria-label="Buy Me a Coffee 請我喝杯咖啡"
+          aria-label="Ko-fi 請我喝杯咖啡"
         >
           <Coffee />
           請我喝杯咖啡

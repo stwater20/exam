@@ -34,4 +34,4 @@ main 透過 GitHub Actions 建置與部署 GitHub Pages。Cloudflare DNS 的 exa
 
 字體採用 Nunito 和 Chiron GoRound TC，依 SIL OFL 授權。介面圖示使用 Lucide。
 
-由 [SecTools.tw](https://sectools.tw/tools/?utm_source=exam&utm_medium=github) 製作 · [Buy Me a Coffee](https://buymeacoffee.com/stwater20)
+由 [SecTools.tw](https://sectools.tw/tools/?utm_source=exam&utm_medium=github) 製作 · [Ko-fi](https://ko-fi.com/stwater20)
