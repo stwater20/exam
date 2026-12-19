@@ -112,7 +112,7 @@ for (const [slug, name, description, cta, query, sections] of guides) {
       .map(([s, n]) => '<a href="/' + s + '/">' + n + '</a>')
       .join(
         '',
-      )}<br><a href="https://sectools.tw/tools/?utm_source=exam&amp;utm_medium=referral&amp;utm_campaign=guide">SecTools.tw 免費工具</a><a href="https://sectools.tw/support">贊助一杯咖啡</a></footer></body></html>`,
+      )}<br><a href="https://sectools.tw/tools/?utm_source=exam&amp;utm_medium=referral&amp;utm_campaign=guide">SecTools.tw 免費工具</a><a href="https://sectools.tw/support">小額贊助</a></footer></body></html>`,
   )
 }
 const pages = ['/', '/display/', ...guides.map(([slug]) => '/' + slug + '/')]

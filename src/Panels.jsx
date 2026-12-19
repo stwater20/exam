@@ -496,7 +496,7 @@ export const Guide = React.memo(function Guide({ page }) {
         探索 SecTools.tw 免費工具
       </a>
       <a href={coffee} target="_blank" rel="noopener">
-        <Coffee /> 贊助一杯咖啡
+        <Coffee /> 小額贊助
       </a>
     </>
   )
