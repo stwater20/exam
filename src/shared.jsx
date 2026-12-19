@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react'
 import { X, ChevronLeft } from 'lucide-react'
 
-export const coffee = 'https://ko-fi.com/stwater20'
+export const coffee = 'https://sectools.tw/support'
 export const hub = 'https://sectools.tw/tools/?utm_source=exam&utm_medium=referral&utm_campaign=classroom'
 export const views = [
   ['meadow', '暖陽草地'],

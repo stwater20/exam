@@ -1965,8 +1965,13 @@ nav button[aria-pressed='true'],
   background: linear-gradient(180deg, #fc7641, #ec5c29);
 }
 .app .coffee {
-  border-radius: 80px;
+  background: transparent;
+  border-color: transparent;
+  font-weight: 500;
+  box-shadow: none;
 }
+.app .coffee svg { color: currentColor; }
+.app .coffee:hover { text-decoration: underline; }
 .project footer {
   display: none;
 }

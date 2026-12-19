@@ -696,10 +696,10 @@ function App() {
           target="_blank"
           rel="noopener"
           className="coffee"
-          aria-label="Ko-fi 請我喝杯咖啡"
+          aria-label="贊助一杯咖啡"
         >
           <Coffee />
-          請我喝杯咖啡
+          贊助一杯咖啡
         </a>
         <div className="links">
           <button onClick={() => open('guide')}>
