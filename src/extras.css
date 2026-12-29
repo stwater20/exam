@@ -1,0 +1,367 @@
+.plannerDate,
+.plannerActions,
+.sessionRow > div,
+.sessionRow label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.plannerDate {
+  align-items: flex-end;
+}
+.plannerDate label,
+.plannerActions button {
+  flex: 1;
+}
+.plannerDate .soft {
+  height: 44px;
+}
+.sessionList {
+  display: grid;
+  gap: 10px;
+}
+.sessionRow {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 38px;
+  gap: 8px;
+  align-items: center;
+  border-radius: 17px;
+  background: #fff3d5;
+  border: 1px solid #eedab7;
+  padding: 12px;
+}
+.sessionRow > span {
+  background: #d95928;
+  color: white;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 30px;
+}
+.sessionRow > div {
+  grid-column: 1/-1;
+}
+.sessionRow label {
+  flex: 1;
+  min-width: 0;
+  flex-direction: row;
+  font-size: 14px;
+}
+.sessionRow input[type='time'] {
+  flex: 1;
+  padding: 6px;
+  min-width: 0;
+  width: 100%;
+}
+.gapLabel {
+  text-align: center;
+  color: #8a5628;
+}
+.planner [role='alert'] {
+  color: #a82819;
+}
+.plannerActions {
+  position: sticky;
+  bottom: 0;
+  background: #fffaed;
+  padding: 8px 0;
+}
+.planner button:disabled {
+  opacity: 0.6;
+}
+.scheduleControls button {
+  min-height: 2.75em;
+}
+.presets .dayShortcut {
+  color: var(--accent);
+}
+@media (max-width: 700px) {
+  .sessionRow label {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .presets .dayShortcut {
+    display: none;
+  }
+}
+.timed .breakDigits {
+  font-size: min(13vh, 17vw);
+  line-height: 1;
+  font-weight: 900;
+  color: var(--timer);
+  font-variant-numeric: tabular-nums;
+}
+.timed.poster h1 {
+  height: 19vh;
+}
+.clean .timed.poster h1 {
+  height: 27vh;
+}
+.timed.poster p {
+  font-size: min(4vw, 3.5vh);
+  max-height: 10vh;
+  overflow: auto;
+}
+.timed .returnAt {
+  font-size: min(3.9vw, 4vh);
+}
+.broadcast:has(.timed) .slideActions {
+  margin-top: 3vh;
+}
+@media (max-height: 500px) {
+  .timed.poster {
+    gap: 1vh;
+  }
+  .timed.poster h1 {
+    height: 16vh;
+  }
+  .timed .breakDigits {
+    font-size: 10vh;
+  }
+  .broadcast:has(.timed) .slideActions {
+    margin-top: 2vh;
+  }
+}
+.app[data-theme='lake'] {
+  --paper: #d3eff0;
+  --wash: #fffbe6;
+  --timer: #153e46;
+  --ink: #1d4650;
+  --light: #21505a;
+  --brand: #eb6742;
+  --bar: #129688;
+  --flare: #65c9ac;
+  --gold: #f39737;
+  --accent: #a5381b;
+}
+.app[data-theme='lantern'] {
+  --paper: #232553;
+  --wash: #353665;
+  --timer: #fff4da;
+  --ink: #ffefd4;
+  --light: #fff2d8;
+  --brand: #e76843;
+  --bar: #ff9955;
+  --flare: #ffda80;
+  --gold: #ffbf64;
+  --accent: #ffd178;
+  --surface: #232241f7;
+  --line: #ffffff42;
+  --shadow: #14113f55;
+  --focus: #ffb09a;
+}
+.scene .world,
+.choice .world {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.choice .world {
+  border-radius: 7px;
+}
+.world .duck,
+.world .wake,
+.world .shine,
+.world .chimney,
+.world .catTail,
+.world .catHead,
+.world .flock,
+.world .blinkSpot,
+.world .sway,
+.world .reed,
+.world .skyCloud {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.world .duck {
+  animation: bobDuck 4s ease-in-out infinite;
+}
+.world .flock {
+  animation: ducksDrift 16s ease-in-out alternate infinite;
+}
+.world .wake {
+  animation: wake 4s ease-in-out infinite;
+}
+.world .blinkSpot {
+  animation: blink 6.5s infinite;
+}
+.world .chimney {
+  animation: vapor 9s ease-out infinite;
+}
+.world .shine {
+  animation: waterShine 6s ease-in-out infinite;
+}
+.world .skyCloud {
+  animation: cloudSail 14s ease-in-out alternate infinite;
+}
+.world .catTail {
+  transform-origin: left bottom;
+  animation: wag 4s ease-in-out alternate infinite;
+}
+.world .catHead {
+  animation: catTilt 9s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+.world .reed {
+  animation: rock 4s ease-in-out alternate infinite;
+  transform-origin: center bottom;
+}
+.world .sway {
+  transform-origin: top;
+  animation: rock 4.3s ease-in-out alternate infinite;
+}
+.world .skyLight {
+  animation: lanternRise 26s ease-in-out infinite;
+}
+.scene.quiet .world *,
+.scene.static .world *,
+.choice .world * {
+  animation-play-state: paused;
+}
+@keyframes bobDuck {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(1deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(-3deg);
+  }
+}
+@keyframes ducksDrift {
+  from {
+    transform: translateX(4px);
+  }
+  to {
+    transform: translateX(42px);
+  }
+}
+@keyframes wake {
+  0%,
+  100% {
+    opacity: 0.4;
+    scale: 1.05 1;
+  }
+  50% {
+    opacity: 1;
+    scale: 0.86 0.7;
+  }
+}
+@keyframes vapor {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-64px, -100px) scale(2.9);
+  }
+}
+@keyframes waterShine {
+  0%,
+  100% {
+    opacity: 0.22;
+    scale: 0.56 1;
+  }
+  50% {
+    opacity: 0.92;
+    scale: 1 1;
+  }
+}
+@keyframes cloudSail {
+  to {
+    translate: 25px -10px;
+  }
+}
+@keyframes wag {
+  from {
+    rotate: -14deg;
+  }
+  to {
+    rotate: 12deg;
+  }
+}
+@keyframes catTilt {
+  0%,
+  52%,
+  90%,
+  100% {
+    rotate: 0deg;
+  }
+  60%,
+  76% {
+    rotate: -9deg;
+  }
+}
+@keyframes rock {
+  from {
+    rotate: -5deg;
+  }
+  to {
+    rotate: 6deg;
+  }
+}
+@keyframes lanternRise {
+  0% {
+    opacity: 0;
+    transform: translateY(6%);
+  }
+  20%,
+  75% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(1%, -24%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-1%, -55%);
+  }
+}
+.scene:has(.world):before {
+  display: none;
+}
+.scene .world > svg {
+  overflow: visible;
+}
+@media (max-aspect-ratio: 1/1) {
+  .scene .world .birds {
+    transform-origin: 7% 96%;
+    transform: translateY(-2%) scale(1.7);
+  }
+  .scene .world .cat {
+    transform-origin: 99% 95%;
+    transform: translateY(-4%) scale(1.64);
+  }
+  .scene .world .moon,
+  .scene .world .dawn {
+    transform: translateY(-2%);
+  }
+  .scene .world .skyLight {
+    opacity: 0.52;
+    animation-name: none;
+  }
+  .scene .world .skyLight:nth-last-child(2n) {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .sessionRow > div {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .sessionRow label {
+    flex-direction: row;
+    align-items: center;
+  }
+  .sessionRow input[type='time'] {
+    width: auto;
+  }
+  .scheduleControls {
+    gap: 6px;
+  }
+  .stageCount {
+    text-wrap: balance;
+  }
+}

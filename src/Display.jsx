@@ -1,7 +1,8 @@
 import React, { useState, useLayoutEffect, useEffect, useRef } from 'react'
 import { ChevronLeft, ChevronRight, Play, Pause, Pencil, Plus, Trash2, Clock3 } from 'lucide-react'
 import { Icon, Dialog, Switch, load, save } from './shared'
-import { wallTime } from './time'
+import { wallTime, duration, nextTime } from './time'
+import { dateKey, startBreaks } from './schedule'
 const samples = ['中場休息', '請保持安靜', '歡迎入座', '考試結束，請停筆', '下課囉！', '請關閉手機鈴聲']
 const initial = {
   slides: [{ title: '中場休息', sub: '', time: '' }],
@@ -44,18 +45,38 @@ function Fit({ text }) {
   )
 }
 
-function Editor({ config, apply, cancel, current }) {
-  const [draft, set] = useState(config)
+function Editor({ config, apply, cancel, current, suggested }) {
+  const [draft, set] = useState(() =>
+    suggested
+      ? {
+          ...config,
+          autoplay: false,
+          slides: config.slides.map((s, i) =>
+            i === current
+              ? { ...s, title: '中場休息', sub: '', minutes: suggested, target: null, time: '' }
+              : s,
+          ),
+        }
+      : config,
+  )
   const [idx, pick] = useState(current)
   const slide = draft.slides[idx]
   const change = (obj) => set({ ...draft, ...obj })
-  const edit = (obj) => change({ slides: draft.slides.map((s, i) => (i === idx ? { ...s, ...obj } : s)) })
+  const edit = (obj) => {
+    // A previous break must not obscure a new announcement.
+    const expired = obj.title !== undefined && slide.target && slide.target <= Date.now()
+    const next = { ...slide, ...(expired ? { time: '', target: null } : {}), ...obj }
+    change({ slides: draft.slides.map((s, i) => (i === idx ? next : s)) })
+  }
   const remove = () => {
     change({ slides: draft.slides.filter((_, i) => i !== idx) })
     pick(Math.max(0, idx - 1))
   }
   return (
     <Dialog title="編輯文字放映" close={cancel}>
+      {suggested && (
+        <small>休息範例已填入第 {current + 1} 張。按「儲存並放映」會更新放映內容，其他公告會保留。</small>
+      )}
       <div className="chips">
         {draft.slides.map((s, i) => (
           <button key={i} aria-pressed={i === idx} onClick={() => pick(i)}>
@@ -115,12 +136,48 @@ function Editor({ config, apply, cancel, current }) {
           aria-label="回場時間"
           type="time"
           value={slide.time}
-          onChange={(e) => edit({ time: e.target.value })}
+          onChange={(e) =>
+            edit({
+              time: e.target.value,
+              minutes: null,
+              target: slide.target && e.target.value ? nextTime(e.target.value, Date.now()) : null,
+            })
+          }
         />
-        <button className="soft" onClick={() => edit({ time: '' })}>
+        <button className="soft" onClick={() => edit({ time: '', minutes: null, target: null })}>
           清除
         </button>
       </div>
+      <div className="chips">
+        {[5, 10, 15, 20, 30].map((n) => (
+          <button
+            key={n}
+            aria-pressed={slide.minutes === n}
+            onClick={() => edit({ minutes: n, time: '', target: null })}
+          >
+            休息 {n} 分
+          </button>
+        ))}
+      </div>
+      {slide.minutes ? (
+        <small>儲存後開始倒數 {slide.minutes} 分鐘，時間到會顯示「請回座」。</small>
+      ) : (
+        slide.time && (
+          <>
+            <Switch
+              label="顯示回場倒數"
+              checked={!!slide.target}
+              onChange={(on) => edit({ target: on ? nextTime(slide.time, Date.now()) : null })}
+            />
+            {slide.target && (
+              <small>
+                {dateKey(slide.target)} {slide.time} 回場
+                {slide.target <= Date.now() ? '（已到時間，重新開啟倒數可重設）' : ''}
+              </small>
+            )}
+          </>
+        )
+      )}
       <Switch label="顯示現在時間" checked={draft.clock} onChange={(clock) => change({ clock })} />
       {draft.slides.length > 1 && (
         <>
@@ -141,20 +198,20 @@ function Editor({ config, apply, cancel, current }) {
       <button
         className="primary"
         disabled={draft.slides.some((s) => !s.title.trim())}
-        onClick={() =>
-          apply({ ...draft, slides: draft.slides.map((s) => ({ ...s, title: s.title.trim() })) }, idx)
-        }
+        onClick={() => apply({ ...draft, slides: startBreaks(draft.slides, Date.now()) }, idx)}
       >
         儲存並放映
       </button>
     </Dialog>
   )
 }
-export default function Display({ now, big, locked, panel, open }) {
+export default function Display({ now, big, locked, panel, open, suggested }) {
   const [config, set] = useState(() => load('display', initial))
   const [idx, pick] = useState(0)
   const slide = config.slides[idx],
     count = config.slides.length
+  const remaining = slide.target ? slide.target - now : null
+  const due = remaining !== null && remaining <= 0
   const step = (n) => pick((i) => (i + n + count) % count)
   const play = () => set({ ...config, autoplay: !config.autoplay })
   useEffect(() => save('display', config), [config])
@@ -174,9 +231,14 @@ export default function Display({ now, big, locked, panel, open }) {
   })
   return (
     <main className="broadcast">
-      <div className="poster" key={idx}>
-        <Fit text={slide.title} />
-        {slide.sub && <p>{slide.sub}</p>}
+      <div className={'poster' + (slide.target ? ' timed' : '')} key={idx}>
+        <Fit text={due ? '請回座' : slide.title} />
+        {slide.sub && !due && <p>{slide.sub}</p>}
+        {slide.target && !due ? (
+          <strong className="breakDigits" role="timer">
+            {duration(remaining)}
+          </strong>
+        ) : null}
         <div className="returnAt">
           {config.clock && (
             <span>
@@ -184,7 +246,12 @@ export default function Display({ now, big, locked, panel, open }) {
               {wallTime(now)}
             </span>
           )}
-          {slide.time && <b>{slide.time} 回場</b>}
+          {slide.time && (
+            <b>
+              {slide.target && !due && dateKey(slide.target) !== dateKey(now) ? '明天 ' : ''}
+              {slide.target ? wallTime(slide.target, !!new Date(slide.target).getSeconds()) : slide.time} 回場
+            </b>
+          )}
         </div>
       </div>
       <div className="slideActions chrome" inert={big}>
@@ -213,6 +280,7 @@ export default function Display({ now, big, locked, panel, open }) {
         <Editor
           config={config}
           current={idx}
+          suggested={suggested}
           cancel={() => open('')}
           apply={(value, i) => {
             set(value)

@@ -24,6 +24,7 @@ import {
   StepForward,
   Bell,
   Presentation,
+  CalendarDays,
 } from 'lucide-react'
 import {
   minute,
@@ -45,15 +46,18 @@ import { Themes, Settings as Preferences, Guide, Share, Subject, Plan } from './
 import Classroom, { classroomData } from './Classroom'
 import { Scene, Ornament } from './Scene'
 import Display from './Display'
-import { timerPage, displayPage, updateMetadata } from './seo'
+import { appPages, modeForPath, updateMetadata } from './seo'
+import { dateKey, scheduleLabel } from './schedule'
+import Schedule from './Schedule.jsx'
 import '@fontsource-variable/chiron-goround-tc'
 import './style.css'
+import './extras.css'
 
 const defaults = {
-  theme: 'meadow',
+  theme: 'lake',
   rotate: false,
   delay: 60,
-  playlist: ['meadow', 'train', 'sea', 'dream'],
+  playlist: ['meadow', 'train', 'sea', 'dream', 'lake', 'lantern'],
   warnings: [5, 1],
   sound: true,
   tone: 'bell',
@@ -85,6 +89,8 @@ const nav = [
 ]
 const titles = {
   plan: '計時設定',
+  schedule: '整日考程表',
+  leaveDay: '結束考程投影',
   subject: '考試名稱與公告',
   theme: '選擇場景',
   settings: '偏好設定',
@@ -173,21 +179,15 @@ function App() {
         : initial,
   )
   const [watch, setWatch] = useState(() => load('watch', blankWatch))
-  const [mode, choose] = useState(() =>
-    location.pathname.startsWith('/display')
-      ? 'display'
-      : params.has('focus') || params.has('seconds')
-        ? 'timer'
-        : load('mode', 'timer'),
-  )
+  const [mode, choose] = useState(() => modeForPath(location.pathname))
   function select(next) {
-    const path = next === 'display' ? '/display/' : '/'
+    const path = appPages[next].path
     if (location.pathname !== path) history.pushState(null, '', path)
     choose(next)
   }
   useEffect(() => {
     const sync = () => {
-      choose(location.pathname.startsWith('/display') ? 'display' : load('mode', 'timer'))
+      choose(modeForPath(location.pathname))
       open('')
       lock(false)
     }
@@ -197,7 +197,16 @@ function App() {
   const [face, analog] = useState(false)
   const [name, setName] = useState(() => load('subject', '期中考試'))
   const [note, setNote] = useState(() => load('note', ''))
-  const [panel, open] = useState(params.has('tools') ? 'tools' : '')
+  const [suggested, suggest] = useState(() => {
+    const minutes = Number(params.get('break'))
+    return mode === 'display' && [5, 10, 15, 20, 30].includes(minutes) ? minutes : null
+  })
+  const [panel, open] = useState(
+    suggested ? 'edit' : params.has('tools') ? 'tools' : params.has('schedule') ? 'schedule' : '',
+  )
+  useEffect(() => {
+    if (panel !== 'edit') suggest(null)
+  }, [panel])
   const [locked, lock] = useState(false)
   const [full, project] = useState(false)
   const [idle, hide] = useState(false)
@@ -216,7 +225,10 @@ function App() {
   const s = inspect(timer, now),
     p = timer.plan
   const multi = p.stages.length > 1
-  const showWarning = milestones(timer, now, prefs.warnings).length > 0
+  const scheduled = isTimer && p.schedule
+  const session = scheduled && scheduleLabel(s, p)
+  const resting = !!p.stages[s.index].rest
+  const showWarning = !resting && milestones(timer, now, prefs.warnings).length > 0
   const update = (obj) => setPrefs((current) => ({ ...current, ...obj }))
   const msg = (txt) => {
     say(txt)
@@ -225,25 +237,32 @@ function App() {
   }
   const go = () => {
     const t = Date.now()
-    if (clock || locked || display) return
+    if (clock || locked || display || scheduled) return
     if (isTimer) setTimer(toggle(timer, t))
     else setWatch((w) => ({ ...w, anchor: w.anchor ? null : t, offset: elapsed(w, t) }))
     tick(t)
   }
   const reset = () => {
     if (locked || clock || display) return
+    if (scheduled) return open('leaveDay')
     if ((isTimer && (s.active || timer.paused)) || (isWatch && (watch.anchor || watch.offset))) open('reset')
     else if (isTimer) setTimer(ready(p))
+  }
+  const begin = (newPlan, start) => {
+    if (newPlan.schedule) {
+      save('examDay', newPlan.schedule)
+      if (JSON.stringify(load('examDay', null)) !== JSON.stringify(newPlan.schedule))
+        msg('已啟用，瀏覽器無法儲存範本')
+    }
+    setTimer(ready(newPlan, start))
+    select('timer')
+    close()
   }
   const apply = (newPlan, start = null) => {
     if (s.active || timer.paused) {
       pending.current = { newPlan, start }
       open('replace')
-    } else {
-      setTimer(ready(newPlan, start))
-      select('timer')
-      close()
-    }
+    } else begin(newPlan, start)
   }
   const sound = () => {
     if (!prefs.sound) {
@@ -254,7 +273,7 @@ function App() {
     msg(prefs.sound ? '已靜音' : '已開啟提示音')
   }
   const amount = (ms) => {
-    if (!s.waiting && !s.mainOver && isTimer && (ms >= 0 || s.left > -ms)) {
+    if (!scheduled && !s.waiting && !s.mainOver && isTimer && (ms >= 0 || s.left > -ms)) {
       if (s.ready && !multi && !p.parallel.length)
         setTimer(ready(basic(Math.min(86400000, Math.max(1000, s.span + ms)))))
       else setTimer((t) => adjust(t, Date.now(), ms))
@@ -299,9 +318,6 @@ function App() {
   useEffect(() => save('watch', watch), [watch])
   useEffect(() => save('prefs', prefs), [prefs])
   useEffect(() => {
-    if (!display) save('mode', mode)
-  }, [mode])
-  useEffect(() => {
     if (!prefs.rotate || prefs.playlist.length < 2 || panel === 'theme') return
     const id = setTimeout(() => {
       const next = prefs.playlist[(prefs.playlist.indexOf(prefs.theme) + 1) % prefs.playlist.length]
@@ -313,10 +329,6 @@ function App() {
     save('subject', name)
     save('note', note)
   }, [name, note])
-  useEffect(() => {
-    const tag = document.querySelector('link[rel=canonical]')
-    if (tag) tag.href = 'https://exam.sectools.tw/' + (display ? 'display/' : '')
-  }, [display])
   const awake = prefs.awake && (s.active || !!watch.anchor || full || clock || display)
   useEffect(() => {
     if (!awake || !navigator.wakeLock) return
@@ -370,18 +382,18 @@ function App() {
     if (s.done) {
       text = '時間到'
       long = true
-    } else if (prev.waiting && !s.waiting) {
+    } else if (prev.waiting && !s.waiting && s.index === 0) {
       text = '計時開始'
       long = true
     } else if (s.index !== prev.index) {
-      text = p.stages[s.index].name + '開始'
+      text = resting ? '請停筆，中場休息' : p.stages[s.index].name + (p.schedule ? '開考' : '開始')
       long = true
     } else if (s.mainOver && !prev.mainOver) {
       text = '主計時結束'
       long = true
     } else {
       const group = s.groups.find((g, i) => prev.groups[i].left && !g.left)
-      const n = milestones(timer, now, prefs.warnings).find((m) => prev.left > m * minute)
+      const n = !resting && milestones(timer, now, prefs.warnings).find((m) => prev.left > m * minute)
       if (group) {
         text = group.name + '時間到'
         long = true
@@ -424,18 +436,16 @@ function App() {
     : isWatch
       ? duration(elapsed(watch, now), false)
       : wallTime(now)
-  const page = display ? displayPage : timerPage
+  const page = appPages[mode]
   useEffect(() => updateMetadata(page), [page])
   useEffect(() => {
-    document.title =
-      isTimer && !s.ready
-        ? value + ' · ' + name + '｜時墨'
-        : isWatch
-          ? '線上碼錶｜時墨'
-          : clock
-            ? '全螢幕時鐘｜時墨'
-            : page.title
-  }, [page, isTimer, isWatch, clock, value, name, s.ready])
+    document.title = isTimer && !s.ready ? value + ' · ' + (session?.heading || name) + '｜時墨' : page.title
+  }, [page, isTimer, session?.heading, value, name, s.ready])
+  const deadline = s.waiting ? timer.anchor : s.projected
+  const deadlineText =
+    scheduled && dateKey(deadline) !== dateKey(now)
+      ? scheduled.day.slice(5).replace('-', '/') + ' ' + wallTime(deadline, false)
+      : endLabel(deadline, now)
   const active = isTimer ? s.active && !s.waiting : watch.anchor
   const label = isTimer
     ? s.waiting
@@ -453,21 +463,23 @@ function App() {
         ? '繼續計時'
         : '開始碼錶'
   const paused = isTimer ? timer.paused : isWatch && !watch.anchor && watch.offset > 0
-  const title = isTimer
-    ? s.waiting
-      ? '距離開考'
-      : s.done
-        ? multi
-          ? '計時結束'
-          : '時間到，請停筆'
-        : s.mainOver
-          ? '主計時結束'
-          : multi
-            ? p.stages[s.index].name
-            : name
-    : clock
-      ? new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' }).format(now)
-      : '正向計時'
+  const title = session
+    ? session.heading
+    : isTimer
+      ? s.waiting
+        ? '距離開考'
+        : s.done
+          ? multi
+            ? '計時結束'
+            : '時間到，請停筆'
+          : s.mainOver
+            ? '主計時結束'
+            : multi
+              ? p.stages[s.index].name
+              : name
+      : clock
+        ? new Intl.DateTimeFormat('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' }).format(now)
+        : '正向計時'
   const big = idle || locked
   const plain = ['paper', 'black'].includes(prefs.theme)
   return (
@@ -520,13 +532,13 @@ function App() {
         </div>
       </header>
       {display ? (
-        <Display now={now} big={big} locked={locked} panel={panel} open={open} />
+        <Display suggested={suggested} now={now} big={big} locked={locked} panel={panel} open={open} />
       ) : (
         <main
           className={
             'stage ' +
-            (multi && isTimer ? 'sequence ' : '') +
-            (isTimer && (note || s.groups.length) ? 'compact ' : '') +
+            ((multi || scheduled) && isTimer ? 'sequence ' : '') +
+            (isTimer && !scheduled && (note || s.groups.length) ? 'compact ' : '') +
             (clock ? 'clock ' : '') +
             (isWatch ? 'watch ' : '')
           }
@@ -536,7 +548,7 @@ function App() {
             <button
               className={title.length > 12 ? 'lengthy' : ''}
               disabled={!isTimer || locked}
-              onClick={() => open('subject')}
+              onClick={() => open(scheduled ? 'schedule' : 'subject')}
             >
               {paused ? (
                 <span className="pauseLabel">
@@ -549,7 +561,12 @@ function App() {
             </button>
             <Ornament />
           </h1>
-          {multi && isTimer && !s.done && (
+          {session && (
+            <button className="stageCount" disabled={locked} onClick={() => open('schedule')}>
+              {session.detail}
+            </button>
+          )}
+          {multi && isTimer && !scheduled && !s.done && (
             <button disabled={locked} className="stageCount" onClick={() => open('subject')}>
               {name} · 第 {s.index + 1} / {p.stages.length} 段
             </button>
@@ -560,8 +577,8 @@ function App() {
             <button
               className="display"
               disabled={!isTimer || locked}
-              aria-label={isTimer ? '設定倒數時間 ' + value : value}
-              onClick={() => open('plan')}
+              aria-label={scheduled ? '查看考程 ' + value : isTimer ? '設定倒數時間 ' + value : value}
+              onClick={() => open(scheduled ? 'schedule' : 'plan')}
             >
               <Digits value={value} fine={isWatch ? pad(Math.floor(elapsed(watch, now) / 10) % 100) : ''} />
             </button>
@@ -585,8 +602,12 @@ function App() {
                   <i />
                   <span>
                     <Flag />
-                    {s.waiting ? '開考時間' : s.ready || timer.paused ? '預計結束' : '結束時間'}{' '}
-                    <b>{endLabel(s.waiting ? timer.anchor : s.projected, now)}</b>
+                    {s.waiting || resting
+                      ? '開考時間'
+                      : s.ready || timer.paused
+                        ? '預計結束'
+                        : '結束時間'}{' '}
+                    <b>{deadlineText}</b>
                   </span>
                 </div>
               )}
@@ -599,7 +620,7 @@ function App() {
                   ))}
                 </div>
               )}
-              {note && <div className="note">{note}</div>}
+              {!scheduled && note && <div className="note">{note}</div>}
             </>
           )}
           {isWatch && watch.laps.length > 0 && (
@@ -617,7 +638,20 @@ function App() {
               </button>
             </div>
           )}
-          {!clock && (
+          {scheduled && (
+            <div className="presets scheduleControls chrome" inert={big}>
+              <button onClick={() => open('schedule')}>
+                <CalendarDays />
+                考程表
+              </button>
+              <button onClick={() => lock(true)}>
+                <LockKeyhole />
+                鎖定
+              </button>
+              <button onClick={reset}>結束考程</button>
+            </div>
+          )}
+          {!clock && !scheduled && (
             <div className="controls chrome" inert={big}>
               <Icon label="重設" icon={RotateCcw} onClick={reset} />
               <button className="start" onClick={go}>
@@ -638,7 +672,7 @@ function App() {
               )}
             </div>
           )}
-          {isTimer && (
+          {isTimer && !scheduled && (
             <div className="presets chrome" inert={big}>
               {s.ready || s.done ? (
                 <>
@@ -653,6 +687,10 @@ function App() {
                     </button>
                   ))}
                   <button onClick={() => open('plan')}>自訂</button>
+                  <button className="dayShortcut" onClick={() => open('schedule')}>
+                    <CalendarDays />
+                    考程表
+                  </button>
                 </>
               ) : (
                 <>
@@ -691,13 +729,7 @@ function App() {
         </main>
       )}
       <footer className="chrome" inert={big}>
-        <a
-          href={coffee}
-          target="_blank"
-          rel="noopener"
-          className="coffee"
-          aria-label="小額贊助"
-        >
+        <a href={coffee} target="_blank" rel="noopener" className="coffee" aria-label="小額贊助">
           <Coffee />
           小額贊助
         </a>
@@ -746,7 +778,21 @@ function App() {
         panel !== 'edit' &&
         (titles[panel] ? (
           <Dialog key={panel} title={titles[panel]} close={close}>
-            {panel === 'plan' && <Plan timer={timer} apply={apply} />}
+            {panel === 'plan' && <Plan timer={timer} apply={apply} schedule={() => open('schedule')} />}
+            {panel === 'schedule' && <Schedule current={p.schedule} apply={apply} />}
+            {panel === 'leaveDay' && (
+              <>
+                <p>停止本日的自動換場並回到一般倒數。考程範本會保留在這台裝置。</p>
+                <div className="entry">
+                  <button className="soft" onClick={close}>
+                    取消
+                  </button>
+                  <button className="primary" onClick={() => begin(basic(), null)}>
+                    確認結束
+                  </button>
+                </div>
+              </>
+            )}
             {panel === 'subject' && (
               <Subject
                 name={name}
@@ -771,7 +817,7 @@ function App() {
                 help={() => open('guide')}
               />
             )}
-            {panel === 'share' && <Share timer={timer} theme={prefs.theme} display={display} />}
+            {panel === 'share' && <Share timer={timer} theme={prefs.theme} page={page} />}
             {panel === 'laps' &&
               watch.laps.map((t, i) => (
                 <div className="lap" key={i}>
@@ -799,8 +845,7 @@ function App() {
                     className="primary"
                     onClick={() => {
                       if (panel === 'replace') {
-                        setTimer(ready(pending.current.newPlan, pending.current.start))
-                        select('timer')
+                        begin(pending.current.newPlan, pending.current.start)
                       } else if (isWatch) setWatch(blankWatch)
                       else setTimer(ready(p))
                       close()

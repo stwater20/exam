@@ -1,4 +1,5 @@
 import React, { memo } from 'react'
+import { Landscape } from './Landscapes'
 
 function Sun() {
   return (
@@ -83,47 +84,53 @@ export const Scene = memo(function Scene({ theme, animate, quiet }) {
       aria-hidden="true"
       key={theme}
     >
-      <picture>
-        <img alt="" fetchPriority="high" src={'/art/' + theme + '.webp'} />
-      </picture>
-      <div className="effects">
-        {theme === 'meadow' && (
-          <>
-            <Sun />
-            <Bee />
-            <Cloud id="a" />
-            <Cloud id="b" />
-          </>
-        )}
-        {theme === 'sea' && <Fish />}
-        {theme === 'dream' && (
-          <>
-            <i className="comet" />
-            <div className="sleep">
-              z<sup>z</sup>
-            </div>
-          </>
-        )}
-        {theme === 'train' && (
-          <>
-            {[0, 1, 2].map((i) => (
-              <i key={i} className="puff" style={{ animationDelay: -3 * i + 's' }} />
+      {theme === 'lake' || theme === 'lantern' ? (
+        <Landscape theme={theme} />
+      ) : (
+        <>
+          <picture>
+            <img alt="" fetchPriority="high" src={'/art/' + theme + '.webp'} />
+          </picture>
+          <div className="effects">
+            {theme === 'meadow' && (
+              <>
+                <Sun />
+                <Bee />
+                <Cloud id="a" />
+                <Cloud id="b" />
+              </>
+            )}
+            {theme === 'sea' && <Fish />}
+            {theme === 'dream' && (
+              <>
+                <i className="comet" />
+                <div className="sleep">
+                  z<sup>z</sup>
+                </div>
+              </>
+            )}
+            {theme === 'train' && (
+              <>
+                {[0, 1, 2].map((i) => (
+                  <i key={i} className="puff" style={{ animationDelay: -3 * i + 's' }} />
+                ))}
+              </>
+            )}
+            {Array.from({ length: theme === 'dream' ? 25 : 12 }, (_, i) => (
+              <i
+                key={i}
+                className={'drift ' + theme}
+                style={{
+                  left: (i % 2 ? 80 + ((i * 29) % 18) : 2 + ((i * 29) % 18)) + '%',
+                  top: ((i * 13.7) % 57) + 16 + '%',
+                  animationDuration: (theme === 'train' ? 11 : 5) + (i % 7) + 's',
+                  animationDelay: -2.67 * i + 's',
+                }}
+              />
             ))}
-          </>
-        )}
-        {Array.from({ length: theme === 'dream' ? 25 : 12 }, (_, i) => (
-          <i
-            key={i}
-            className={'drift ' + theme}
-            style={{
-              left: (i % 2 ? 80 + ((i * 29) % 18) : 2 + ((i * 29) % 18)) + '%',
-              top: ((i * 13.7) % 57) + 16 + '%',
-              animationDuration: (theme === 'train' ? 11 : 5) + (i % 7) + 's',
-              animationDelay: -2.67 * i + 's',
-            }}
-          />
-        ))}
-      </div>
+          </div>
+        </>
+      )}
     </div>
   )
 })

@@ -3,7 +3,8 @@ import { Check, Plus, Trash2, AudioLines, Copy, Coffee, BookOpen } from 'lucide-
 import { QRCodeSVG } from 'qrcode.react'
 import { minute, wallTime, nextTime, basic, duration } from './time'
 import { Icon, Switch, views, enableAudio, chime, coffee, hub } from './shared'
-import { displayPage } from './seo'
+import { Landscape } from './Landscapes'
+import { timerPage, appPages } from './seo'
 
 export function Subject({ name, note, apply }) {
   return (
@@ -33,7 +34,7 @@ export function Subject({ name, note, apply }) {
 }
 
 const tabs = ['倒數時長', '指定結束', '分段計時', '多組計時']
-export function Plan({ timer, apply }) {
+export function Plan({ timer, apply, schedule }) {
   const plan = timer.plan
   const [tab, setTab] = useState(plan.stages.length > 1 ? 2 : plan.parallel.length ? 3 : 0)
   const [stages, setStages] = useState(
@@ -253,6 +254,9 @@ export function Plan({ timer, apply }) {
       )}
       {err && <span role="alert">{err}</span>}
       <button className="primary">{tab === 1 ? '立即倒數' : later ? '預約開始' : '套用設定'}</button>
+      <button type="button" className="soft" onClick={schedule}>
+        整日考程表 · 自動切換科目與休息
+      </button>
     </form>
   )
 }
@@ -359,7 +363,7 @@ export function Themes({ prefs, update }) {
         label="自動輪播場景"
         checked={prefs.rotate}
         onChange={(rotate) =>
-          update({ rotate, playlist: list.length >= 2 ? list : views.slice(0, 4).map(([id]) => id) })
+          update({ rotate, playlist: list.length >= 2 ? list : views.slice(0, -2).map(([id]) => id) })
         }
       />
       {prefs.rotate && (
@@ -389,12 +393,18 @@ export function Themes({ prefs, update }) {
                 })
               }
             >
-              <span
-                style={{
-                  backgroundImage: ['paper', 'black'].includes(id) ? 'none' : 'url(/art/' + id + '.webp)',
-                  backgroundColor: id === 'paper' ? '#fff9ea' : '#101214',
-                }}
-              />
+              {id === 'lake' || id === 'lantern' ? (
+                <span>
+                  <Landscape theme={id} />
+                </span>
+              ) : (
+                <span
+                  style={{
+                    backgroundImage: ['paper', 'black'].includes(id) ? 'none' : 'url(/art/' + id + '.webp)',
+                    backgroundColor: id === 'paper' ? '#fff9ea' : '#101214',
+                  }}
+                />
+              )}
               {title}
               {id === prefs.theme && <Check />}
             </button>
@@ -414,12 +424,16 @@ export function Themes({ prefs, update }) {
   )
 }
 
-export function Share({ timer, theme, display }) {
+export function Share({ timer, theme, page }) {
   const [copied, set] = useState(false)
-  const single = !display && timer.plan.stages.length === 1 && !timer.plan.parallel.length
+  const single =
+    page === timerPage &&
+    !timer.plan.schedule &&
+    timer.plan.stages.length === 1 &&
+    !timer.plan.parallel.length
   const link =
     location.origin +
-    (display ? '/display/' : '/') +
+    page.path +
     '?theme=' +
     theme +
     (single ? '&seconds=' + Math.round(timer.plan.stages[0].ms / 1000) : '')
@@ -471,15 +485,19 @@ export const Guide = React.memo(function Guide({ page }) {
       <p>
         計時使用裝置時間。重新整理後可接續計時，請先確認時間正確。裝置休眠或網頁重新載入可能影響鈴聲，考前請先試聽，投影期間請保持網頁在前景。
       </p>
-      {page === displayPage ? (
-        <a href="/" target="_blank" rel="noopener">
-          <BookOpen /> 開啟考試倒數計時器
-        </a>
-      ) : (
-        <a href="/display/" target="_blank" rel="noopener">
-          <BookOpen /> 中場休息與全螢幕大字顯示
-        </a>
-      )}
+      {Object.values(appPages)
+        .filter((item) => item !== page)
+        .map((item) => (
+          <a key={item.path} href={item.path} target="_blank" rel="noopener">
+            <BookOpen /> {item.heading}
+          </a>
+        ))}
+      <a href="/exam-schedule/" target="_blank" rel="noopener">
+        <BookOpen /> 整日考程與段考投影
+      </a>
+      <a href="/break-timer/" target="_blank" rel="noopener">
+        <BookOpen /> 中場休息與回場倒數
+      </a>
       <a href="/exam-timer/" target="_blank" rel="noopener">
         <BookOpen /> 監考投影與延長作答時間
       </a>

@@ -16,6 +16,10 @@ const descriptions = new Set()
 for (const [path, topic] of [
   ['', '考試倒數計時器'],
   ['display/', '大字顯示'],
+  ['clock/', '全螢幕時鐘'],
+  ['stopwatch/', '線上碼錶'],
+  ['exam-schedule/', '整日考程表'],
+  ['break-timer/', '中場休息倒數'],
   ['exam-timer/', '監考投影'],
   ['classroom/', '隨機抽籤'],
   ['pomodoro/', '線上番茄鐘'],
@@ -34,8 +38,16 @@ for (const [path, topic] of [
   assert.ok(html.includes('<meta property="og:url" content="' + url + '">'), url)
   assert.ok(!html.includes('noindex'), url)
   const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)?.[1])
+  if (schema['@type'] === 'Article') {
+    const breadcrumb = JSON.parse(
+      [...html.matchAll(/<script type="application\/ld\+json">(.+?)<\/script>/g)][1][1],
+    )
+    assert.equal(breadcrumb.itemListElement.at(-1).item, url)
+  }
   assert.equal(schema.url, url)
   assert.equal(schema.description, description)
+  assert.ok(html.includes('<meta property="og:image" content="' + schema.image + '">'))
+  assert.ok((await read(schema.image.slice(base.length))).length > 1024)
   assert.ok(html.match(/<h1>(.+?)<\/h1>/)?.[1].includes(topic), url + ' heading')
   console.log('OK', url, title)
 }

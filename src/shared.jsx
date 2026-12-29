@@ -8,6 +8,8 @@ export const views = [
   ['train', '森林小火車'],
   ['sea', '鯨魚泡泡'],
   ['dream', '晚安星球'],
+  ['lake', '晨光鴨鴨湖'],
+  ['lantern', '山城天燈'],
   ['paper', '奶油白'],
   ['black', '黑底白字'],
 ]

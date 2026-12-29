@@ -1,9 +1,72 @@
 import { mkdir, writeFile, readFile, readdir, copyFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
-import { base } from '../src/seo.js'
+import { base, appPages } from '../src/seo.js'
+import { guideLayout } from './guide-layout.js'
 
 const guides = [
+  [
+    'exam-schedule',
+    '整日考程表｜段考自動換科與下課倒數',
+    '三場段考，兩次休息，一次排好。輸入每科開考和交卷時間，投影幕會自動切換科目，休息時也會顯示下一場考什麼、幾點開始。',
+    '編輯考程表',
+    '?schedule',
+    [
+      [
+        '把一天的段考時間排進投影幕',
+        '按「編輯考程表」選擇考試日期。依序填入科目、開考時間和交卷時間。每張表可排同一天的 1 至 12 場考試。若第二場早於第一場結束，畫面會告訴你要更正哪一場。手機上也可以從倒數首頁的「自訂」進入整日考程表。',
+      ],
+      [
+        '三場考試怎麼安排兩次休息？',
+        '假設國文 09:00 至 09:50、數學 10:00 至 10:50、英文 11:00 至 11:50。只需填這三場，系統會在兩段空檔各排入 10 分鐘休息。午休較長也適用，直接把下一科改到下午即可。兩場首尾相接時會直接換科。',
+      ],
+      [
+        '「儲存範本」和「啟用考程」有什麼不同？',
+        '儲存只會在這個瀏覽器保留一份可重用的範本。啟用後會保存範本，並按電腦的日期和時間開始投影。正式投影前先核對日期、校時並試聽鈴聲。按 F 全螢幕、按 L 防止誤觸，長按鎖頭即可解鎖。',
+      ],
+      [
+        '晚進教室或中途重新整理，會從頭開始嗎？',
+        '如果 09:42 打開上面的考程，國文還有 8 分鐘。09:50 畫面會切成「中場休息」，10:00 開始數學。若 10:12 重新整理，數學仍剩 38 分鐘。休眠時可能錯過提示音，請保持網頁開啟並備妥另一個時鐘。',
+      ],
+      [
+        '遇到臨時延長作答怎麼辦？',
+        '整日考程依指定鐘點換場，鍵盤的暫停和加減時間在此模式停用。如果整班延後收卷，按「考程表」改交卷時間，確認與下一場沒有重疊，再次啟用。若只有部分考生延長作答，請在該場開始前改用<a href="/exam-timer/">多組計時</a>。',
+      ],
+      [
+        '怎麼換成下一天的考程？',
+        '按「結束考程」並確認後，從考程表修改日期和科目即可再用。範本只保存在這台電腦，分享網址不會包含科目和時間。共用電腦上請用科目名稱，避免填入學生個資。',
+      ],
+    ],
+  ],
+  [
+    'break-timer',
+    '中場休息倒數｜投影回場時間與會議公告',
+    '研討會、考場換場或課間休息時，在同一個畫面放上大字公告、現在時間和回場倒數。時間到會改顯示「請回座」。',
+    '設定 10 分鐘休息',
+    'display/?break=10',
+    [
+      [
+        '想從現在開始休息 10 分鐘？',
+        '先選好時長，修改「中場休息」或補上說明，例如「請從側門入場」。按「儲存並放映」才開始計時，準備文字不會用掉休息時間。如果投影時還想保留原本的公告，可先從<a href="/display/">文字放映</a>新增一張。',
+      ],
+      [
+        '已經公布 14:00 回場，活動卻延遲了怎麼辦？',
+        '若主持人 13:53 才宣布休息，仍要在 14:00 開始下一場，點「編輯文字」，回場時間填 14:00，再開啟「顯示回場倒數」。這樣就只會倒數 7 分鐘。請檢查畫面上的日期，已過的時刻會排到隔天。',
+      ],
+      [
+        '休息結束會自動響鈴嗎？',
+        '回場倒數是無聲的，歸零後該張公告會顯示「請回座」。若需要聲音提醒，請使用<a href="/?seconds=600">一般 10 分鐘倒數</a>並先試聽。切到文字放映不會停止已在背景運行的考試計時器。',
+      ],
+      [
+        '如何輪播休息公告和下一場議程？',
+        '第一張填「中場休息」並設定倒數，第二張填「下一場在三樓演講廳」。啟用「自動換頁」或用左右鍵手動切換。每張的回場時間各自保留，換頁不會重算。活動結束後可編輯文字並清除回場時間。',
+      ],
+      [
+        '想自動接續下一場考試？',
+        '需要自動換科時，可改用<a href="/exam-schedule/">整日考程表</a>。若是自主讀書，希望每次專注 25 分鐘、休息 5 分鐘，使用<a href="/pomodoro/">線上番茄鐘</a>就能連續跑四回合。',
+      ],
+    ],
+  ],
   [
     'exam-timer',
     '監考投影指南｜如何設定考試時間與交卷提醒',
@@ -37,7 +100,7 @@ const guides = [
       ],
       [
         '兩場考試之間怎麼顯示回場時間？',
-        '切到<a href="/display/">全螢幕大字顯示</a>，按「編輯文字」寫下「中場休息」，設定 15:20 回場。若下一場要換教室，再加一張考場公告，開啟自動換頁。也可以看 <a href="https://sectools.tw/archives/2551">SecTools.tw 的監考與中場休息操作範例</a>。',
+        '切到<a href="/display/">全螢幕大字顯示</a>，按「編輯文字」寫下「中場休息」，設定 15:20 回場。若下一場要換教室，再加一張考場公告，開啟自動換頁。需要自動切換多場考試時，可以先排好<a href="/exam-schedule/">整日考程表</a>。也可以看 <a href="https://sectools.tw/archives/2551">SecTools.tw 的監考與中場休息操作範例</a>。',
       ],
     ],
   ],
@@ -91,31 +154,22 @@ const guides = [
       ],
       [
         '靜音自習或模擬考',
-        '在圖書館可按 M 關閉鈴聲，僅看進度與文字提醒。若要模擬整場考試，可改用<a href="/?seconds=3000">50 分鐘倒數</a>或<a href="/?seconds=5400">90 分鐘倒數</a>。想找出最耗時的題型，可切到線上碼錶，每完成一題就按一次「記錄分圈」。',
+        '在圖書館可按 M 關閉鈴聲，僅看進度與文字提醒。若要模擬整場考試，可改用<a href="/?seconds=3000">50 分鐘倒數</a>或<a href="/?seconds=5400">90 分鐘倒數</a>。想找出最耗時的題型，可切到<a href="/stopwatch/">線上碼錶</a>，每完成一題就按一次「記錄分圈」。',
       ],
     ],
   ],
 ]
 const put = (path, body) => writeFile('dist/' + path, body)
-for (const [slug, name, description, cta, query, sections] of guides) {
-  await mkdir('dist/' + slug, { recursive: true })
-  const url = base + slug + '/'
-  await put(
-    slug + '/index.html',
-    `<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${name}｜時墨</title>
-<meta name="description" content="${description}"><link rel="canonical" href="${url}"><link rel="icon" href="/mark.svg"><meta property="og:image" content="${base}og.jpg"><meta property="og:type" content="article"><meta property="og:title" content="${name}"><meta property="og:url" content="${url}"><meta property="og:description" content="${description}">
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', headline: name, description, url, image: base + 'og.jpg', author: { '@type': 'Organization', name: 'SecTools.tw', url: 'https://sectools.tw/' } })}</script>
-<style>body{margin:0;background:#fff8e8;color:#472619;font:18px/1.95 system-ui}header{padding:8vh 6vw 12vh;text-align:center;background:linear-gradient(#fff2d690,#fff2d67a),url(/art/meadow.webp) center/cover}article,footer{max-width:720px;margin:auto;padding:32px 6vw}header p{max-width:680px;margin:1em auto 1.5em;text-wrap:pretty}article p a{display:inline;margin:0 .15em}h1,h2{line-height:1.4;text-wrap:balance}h1{font-size:clamp(28px,4vw,48px)}h2{margin-top:1.6em}a{color:#9e301a;display:inline-block;margin-right:1em;font-weight:600}.cta{padding:10px 24px;background:#aa331a;color:#fff;border-radius:10px;text-decoration:none;margin:0}footer{border-top:1px solid #d5ac80;font-size:16px}</style></head>
-<body><header><a href="/">時墨考試倒數計時器</a><h1>${name}</h1><p>${description}</p><a class="cta" href="/${query}">${cta}</a></header><article>${sections.map(([h, p]) => '<h2>' + h + '</h2><p>' + p + '</p>').join('')}<a href="/${query}">${cta} →</a></article>
-<footer><a href="/display/">中場休息與全螢幕大字顯示</a>${guides
-      .filter((g) => g[0] !== slug)
-      .map(([s, n]) => '<a href="/' + s + '/">' + n + '</a>')
-      .join(
-        '',
-      )}<br><a href="https://sectools.tw/tools/?utm_source=exam&amp;utm_medium=referral&amp;utm_campaign=guide">SecTools.tw 免費工具</a><a href="https://sectools.tw/support"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-.16em;margin-right:.35em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg>小額贊助</a></footer></body></html>`,
-  )
+const support =
+  '<a href="https://sectools.tw/tools/?utm_source=exam&amp;utm_medium=referral&amp;utm_campaign=guide">SecTools.tw 免費工具</a><a href="https://sectools.tw/support"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:-.16em;margin-right:.35em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M6 5V3m4 2V2m4 3V3"/></svg>小額贊助</a>'
+for (const guide of guides) {
+  await mkdir('dist/' + guide[0], { recursive: true })
+  await put(guide[0] + '/index.html', guideLayout(guide, guides, support))
 }
-const pages = ['/', '/display/', ...guides.map(([slug]) => '/' + slug + '/')]
+const pages = [
+  ...Object.values(appPages).map((page) => page.path),
+  ...guides.map(([slug]) => '/' + slug + '/'),
+]
 await put(
   'sitemap.xml',
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
@@ -140,6 +194,8 @@ const files = [
   ...pages,
   ...assets,
   ...(await readdir('dist/art')).map((n) => '/art/' + n),
+  '/guide.css',
+  ...(await readdir('dist/previews')).map((n) => '/previews/' + n),
   '/manifest.webmanifest',
   '/mark.svg',
   '/icon-192.png',

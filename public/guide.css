@@ -1,0 +1,288 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  --ink: #392f2a;
+  --orange: #aa3e20;
+  margin: 0;
+  font:
+    17px/1.9 system-ui,
+    'PingFang TC',
+    sans-serif;
+  background: #fffcf4;
+  color: var(--ink);
+}
+a {
+  color: var(--orange);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+a:focus-visible {
+  outline: 3px solid #4063b5;
+  outline-offset: 4px;
+}
+header {
+  background: linear-gradient(150deg, #fff6de, var(--tint));
+  border-bottom: 1px solid #69412214;
+}
+nav,
+.hero,
+main,
+footer {
+  max-width: 1110px;
+  margin: auto;
+  padding-inline: 5%;
+}
+nav,
+.brand,
+.cta,
+footer,
+.options {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  flex-wrap: wrap;
+}
+nav {
+  font-weight: 700;
+  font-size: 15px;
+  padding-block: 25px;
+}
+.brand {
+  gap: 8px;
+  color: var(--ink);
+  font-size: 25px;
+  font-weight: 950;
+  text-decoration: none;
+}
+nav span {
+  opacity: 0.4;
+}
+.back {
+  margin-left: auto;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 5%;
+  align-items: center;
+  padding-block: 40px 72px;
+}
+h1,
+h2 {
+  margin: 0;
+  text-wrap: balance;
+  line-height: 1.4;
+  font-weight: 850;
+}
+h1 {
+  font-size: clamp(34px, 3.7vw, 51px);
+  letter-spacing: 0.02em;
+}
+h1 span {
+  font-size: 0.55em;
+  display: block;
+  margin-top: 0.3em;
+}
+.hero p {
+  font-size: 16px;
+  line-height: 1.85;
+  margin: 1.2em 0 1.6em;
+}
+.photo {
+  position: relative;
+  display: block;
+  transform: rotate(1.6deg);
+  transition: transform 0.2s ease;
+}
+.photo:hover {
+  transform: none;
+}
+.photo:before {
+  position: absolute;
+  left: 37%;
+  top: -8%;
+  width: 27%;
+  height: 15%;
+  background: #ffd582b8;
+  transform: rotate(-6deg);
+  content: '';
+}
+.photo img,
+.related img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 15px;
+  box-shadow:
+    0 12px 35px #4b341818,
+    0 3px 0 #442d1117;
+  border: 6px solid #fffdf8;
+}
+.cta {
+  display: inline-flex;
+  font-size: 17px;
+  background: #bc4928;
+  box-shadow: 0 4px #893318;
+  border-radius: 40px;
+  text-decoration: none;
+  color: #fff;
+  padding: 10px 22px;
+}
+.cta:hover {
+  background: #9e381d;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 208px;
+  gap: 8%;
+  padding-block: 48px 64px;
+}
+section {
+  padding: 32px 0;
+  border-bottom: 1px dashed #debfa1;
+}
+section:last-of-type {
+  border: 0;
+}
+h2,
+caption {
+  font-size: 23px;
+  text-align: left;
+  font-weight: 800;
+}
+section p {
+  margin: 0.7em 0 0;
+}
+article {
+  counter-reset: step;
+}
+section h2:before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero);
+  font-size: 0.76em;
+  padding: 0.24em 0.5em;
+  background: var(--tint);
+  margin-right: 0.55em;
+  border-radius: 8px;
+}
+.options {
+  gap: 10px;
+}
+.options strong {
+  margin-right: 6px;
+}
+.options a {
+  padding: 4px 14px;
+  border-radius: 32px;
+  background: white;
+  border: 1px solid #e4c8ab;
+  text-decoration: none;
+  font-size: 15px;
+}
+.options a:hover {
+  background: var(--tint);
+}
+table {
+  width: 100%;
+  text-align: center;
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 1px #ecdcc9;
+}
+caption {
+  padding-bottom: 0.6em;
+}
+th,
+td {
+  padding: 0.4em 0.3em;
+}
+thead {
+  background: var(--tint);
+}
+tr + tr > * {
+  border-top: 1px solid #efe6d9;
+}
+aside h2 {
+  font-size: 19px;
+}
+.related {
+  display: grid;
+  gap: 26px;
+  margin-top: 1.2em;
+  text-align: center;
+}
+.related a {
+  text-decoration: none;
+}
+.related img {
+  border-width: 4px;
+  margin-bottom: 7px;
+}
+footer {
+  border-top: 1px solid #e7d6c1;
+  font-size: 14px;
+  justify-content: center;
+  gap: 10px 22px;
+  padding-block: 25px 40px;
+}
+@media (max-width: 840px) {
+  .hero,
+  main {
+    display: block;
+    max-width: 640px;
+  }
+  .hero {
+    padding-block: 12px 34px;
+  }
+  .photo {
+    margin: 32px auto 0;
+    max-width: 430px;
+  }
+  nav {
+    padding-block: 15px;
+    font-size: 14px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  .brand img {
+    width: 30px;
+    height: auto;
+  }
+  .back {
+    font-size: 13px;
+  }
+  main {
+    padding-block: 30px;
+  }
+  aside {
+    margin-top: 45px;
+  }
+  .related {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 12px;
+  }
+  h2,
+  caption {
+    font-size: 21px;
+  }
+  .options {
+    gap: 6px;
+  }
+  .options a {
+    padding: 4px 10px;
+  }
+  table {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo {
+    transition: none;
+  }
+}
