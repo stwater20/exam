@@ -2,6 +2,8 @@ import React, { useEffect, useState, useRef } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   UserRoundSearch,
+  ClipboardList,
+  Armchair,
   Users,
   TrafficCone,
   Presentation,
@@ -19,28 +21,25 @@ import {
   Maximize,
   Minimize,
 } from 'lucide-react'
+import RollBook from './RollBook'
+import { newList, downloadCsv } from './roster'
 import { Dialog, Icon } from './shared'
 
 const tools = [
+  ['attendance', '出席登記', ClipboardList],
+  ['seats', '座位表', Armchair],
   ['pick', '隨機點名', UserRoundSearch],
   ['groups', '隨機分組', Users],
+  ['score', '分組計分', Trophy],
+  ['dice', '擲骰子', Dices],
   ['message', '投影公告', Megaphone],
   ['board', '電子白板', Presentation],
   ['qr', 'QR Code', QrCode],
   ['signal', '課堂號誌', TrafficCone],
-  ['score', '分組計分', Trophy],
-  ['dice', '擲骰子', Dices],
   ['noise', '音量計', Mic],
   ['pomodoro', '番茄鐘', Timer],
 ]
-function shuffled(list) {
-  const copy = [...list]
-  for (let i = copy.length - 1; i > 0; i--) {
-    const k = Math.floor(Math.random() * (i + 1))
-    ;[copy[i], copy[k]] = [copy[k], copy[i]]
-  }
-  return copy
-}
+export const rosterTools = ['attendance', 'seats', 'pick', 'groups']
 
 function Board({ data, set }) {
   const canvas = useRef(),
@@ -193,31 +192,24 @@ export default function Classroom({ tool, select, close, store, edit, plan }) {
     Object.assign(d, patch)
     render((n) => n + 1)
   }
-  const names = d.list
-    .split(/[\n,，、]+/)
-    .map((x) => x.trim())
-    .filter(Boolean)
   const title = tools.find((t) => t[0] === tool)?.[1]
-  const pick = tool === 'pick'
-  function reset(list) {
-    change({ list, chosen: [], teams: [] })
-  }
-  function run() {
-    if (pick) {
-      const remaining = names.map((_, i) => i).filter((i) => !d.chosen.includes(i))
-      change({ chosen: [shuffled(remaining)[0], ...d.chosen] })
-    } else {
-      const teams = Array.from({ length: Math.min(d.count, names.length) }, () => [])
-      shuffled(names).forEach((v, i) => teams[i % teams.length].push(v))
-      change({ teams })
-    }
-  }
+  const book = rosterTools.includes(tool)
   return (
     <Dialog
       title={title || '課堂工具'}
       close={close}
       back={title ? () => select('tools') : null}
-      wide={big || tool === 'board'}
+      action={
+        title &&
+        tool !== 'board' &&
+        (!book || !!d.list) && (
+          <button className="expand" onClick={() => expand(!big)}>
+            {big ? <Minimize /> : <Maximize />}
+            {big ? '縮小' : tool === 'attendance' ? '只投影人數' : '放大投影'}
+          </button>
+        )
+      }
+      wide={big || tool === 'board' || (tool === 'seats' && !!d.list)}
     >
       {!title ? (
         <div className="toolGrid">
@@ -226,112 +218,16 @@ export default function Classroom({ tool, select, close, store, edit, plan }) {
               key={id}
               onClick={() => (id === 'message' ? edit() : id === 'pomodoro' ? plan() : select(id))}
             >
-              <Glyph />
+              <span>
+                <Glyph />
+              </span>
               {label}
             </button>
           ))}
         </div>
       ) : (
         <>
-          {tool !== 'board' && (
-            <button className="expand" onClick={() => expand(!big)}>
-              {big ? <Minimize /> : <Maximize />}
-              {big ? '縮小' : '放大投影'}
-            </button>
-          )}
-          {(pick || tool === 'groups') && (
-            <>
-              {pick && (
-                <div className="result" aria-live="polite">
-                  {names[d.chosen[0]] || '準備抽籤'}
-                </div>
-              )}
-              {!pick && d.teams.length > 0 && (
-                <div className="teams">
-                  {d.teams.map((g, i) => (
-                    <p key={i}>
-                      <b>第 {i + 1} 組</b>
-                      <br />
-                      {g.join('、')}
-                    </p>
-                  ))}
-                </div>
-              )}
-              {!big && (
-                <>
-                  <label>
-                    名單（每人一行，或以逗號分隔）
-                    <textarea
-                      value={d.list}
-                      rows={4}
-                      maxLength={6000}
-                      placeholder="貼上名單或使用座號"
-                      onChange={(e) => reset(e.target.value)}
-                    />
-                  </label>
-                  <div className="entry">
-                    座號 1 到
-                    <input
-                      type="number"
-                      aria-label="最後座號"
-                      min="1"
-                      max="500"
-                      value={d.last}
-                      onChange={(e) => change({ last: e.target.value })}
-                    />
-                    <button
-                      className="soft"
-                      disabled={d.last < 1 || d.last > 500}
-                      onClick={() =>
-                        reset(Array.from({ length: +d.last }, (_, i) => i + 1 + ' 號').join('\n'))
-                      }
-                    >
-                      使用座號
-                    </button>
-                  </div>
-                </>
-              )}
-              <div className="entry">
-                共 {names.length} 人{' '}
-                {pick ? (
-                  '・已抽 ' + d.chosen.length + ' 人'
-                ) : (
-                  <>
-                    <input
-                      aria-label="組數"
-                      type="number"
-                      value={d.count}
-                      min="1"
-                      max="100"
-                      onChange={(e) => change({ count: e.target.value })}
-                    />
-                    組
-                  </>
-                )}
-                <button className="soft" onClick={() => reset(d.list)}>
-                  重抽全部
-                </button>
-              </div>
-              <button
-                className="primary"
-                disabled={
-                  pick
-                    ? d.chosen.length === names.length
-                    : !names.length ||
-                      d.count < 1 ||
-                      d.count > 100 ||
-                      Number(d.count) > names.length ||
-                      !Number.isInteger(+d.count)
-                }
-                onClick={run}
-              >
-                {pick ? '抽出下一位' : '開始分組'}
-              </button>
-              {pick && !big && d.chosen.length > 0 && (
-                <small>已抽出 {d.chosen.map((i) => names[i]).join('、')}</small>
-              )}
-            </>
-          )}
+          {book && <RollBook {...{ tool, d, change, big, select }} />}
           {tool === 'qr' && (
             <>
               <div className="center">
@@ -427,6 +323,14 @@ export default function Classroom({ tool, select, close, store, edit, plan }) {
                 <button onClick={() => change({ scores: d.scores.map((s) => ({ ...s, n: 0 })) })}>
                   分數歸零
                 </button>
+                <button
+                  onClick={() =>
+                    downloadCsv('分組計分', [['組名', '分數'], ...d.scores.map((s) => [s.name, s.n])])
+                  }
+                >
+                  <Download />
+                  分數 CSV
+                </button>
               </div>
             </>
           )}
@@ -437,18 +341,19 @@ export default function Classroom({ tool, select, close, store, edit, plan }) {
 }
 
 export const classroomData = () => ({
-  list: '',
+  ...newList(),
+  cols: 6,
+  extra: false,
   last: 30,
   count: 4,
-  chosen: [],
-  teams: [],
+
   rolls: [],
   dice: 1,
   signal: 0,
   lines: [],
   url: location.origin,
   scores: [
-    { name: '第一組', n: 0 },
-    { name: '第二組', n: 0 },
+    { name: '第 1 組', n: 0 },
+    { name: '第 2 組', n: 0 },
   ],
 })

@@ -1,5 +1,9 @@
 import React, { useId, memo } from 'react'
 
+import Garden from './Garden'
+
+export const illustrated = (id) => ['lake', 'lantern', 'garden'].includes(id)
+
 // Wide scenery stretches with the screen. Each character and building lives in
 // its own small viewport so it keeps its proportions even on a portrait phone.
 function Duck({ x, y, scale, baby, delay }) {
@@ -340,7 +344,12 @@ function Night({ glow }) {
 export const Landscape = memo(function Landscape({ theme }) {
   const id = useId().replace(/[^a-z0-9]/gi, '')
   const night = theme === 'lantern'
-  const colors = night ? ['#19244d', '#3f407e', '#f19894'] : ['#c6edf2', '#fff8df', '#ffc78e']
+  const colors =
+    theme === 'garden'
+      ? ['#ffd6d2', '#fff8e9', '#ffe5a4']
+      : night
+        ? ['#19244d', '#3f407e', '#f19894']
+        : ['#c6edf2', '#fff8df', '#ffc78e']
   return (
     <svg className="world" width="100%" height="100%" aria-hidden="true">
       <defs>
@@ -355,7 +364,7 @@ export const Landscape = memo(function Landscape({ theme }) {
         </radialGradient>
       </defs>
       <rect width="100%" height="100%" fill={`url(#${id}sky)`} />
-      {night ? <Night glow={`url(#${id}glow)`} /> : <Lake />}
+      {theme === 'garden' ? <Garden /> : night ? <Night glow={`url(#${id}glow)`} /> : <Lake />}
     </svg>
   )
 })

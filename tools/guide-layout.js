@@ -1,6 +1,9 @@
 import { base } from '../src/seo.js'
 
 const info = {
+  'seating-chart': ['線上座位表', '30 人座位表，講台在上方，每排六個座號', '#d5efe7'],
+  attendance: ['課堂點名表', '出席統計投影，應到三十人、實到二十八人、缺席兩人', '#ffebcf'],
+  'presentation-timer': ['報告計時器', '兔兔風車花園的報告計時，第一段上台報告八分鐘', '#ffdfdc'],
   'exam-timer': ['監考投影', '期中考試的全螢幕倒數，附現在時間與預計交卷時間', '#d8f0ed'],
   'exam-schedule': ['整日考程表', '國文剩餘八分鐘，下一場是十點的數學考試', '#ffedc3'],
   'break-timer': ['中場休息', '山城天燈背景上顯示休息倒數與回場時間', '#e9e4ff'],
@@ -19,10 +22,27 @@ function shortcuts(slug) {
     })
     .join('')}</tbody></table>`
   const links = {
+    'seating-chart': [
+      ['線上排座', '/?tool=seats'],
+      ['出席登記', '/?tool=attendance'],
+      ['隨機分組', '/?tool=groups'],
+    ],
+    attendance: [
+      ['點名表', '/?tool=attendance'],
+      ['抽籤', '/?tool=pick'],
+      ['隨機分組', '/?tool=groups'],
+    ],
+    'presentation-timer': [
+      ['三段報告', '/?report'],
+      ['5 分鐘', '/?seconds=300'],
+      ['10 分鐘', '/?seconds=600'],
+      ['正向計時', '/stopwatch/'],
+    ],
     'exam-timer': [50, 60, 90, 120].map((n) => [n + ' 分鐘', '/?seconds=' + n * 60]),
     'break-timer': [5, 10, 15, 20, 30].map((n) => [n + ' 分鐘', '/display/?break=' + n]),
     classroom: [
-      ['課堂工具', '/?tools'],
+      ['隨機點名', '/?tool=pick'],
+      ['隨機分組', '/?tool=groups'],
       ['討論 10 分鐘', '/?seconds=600'],
       ['報告碼錶', '/stopwatch/'],
     ],

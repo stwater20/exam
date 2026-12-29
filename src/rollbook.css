@@ -1,0 +1,247 @@
+.sheet .toolGrid button {
+  --tone: #297367;
+  --paper: #dcf2df;
+  background: #fffdf6;
+  border-color: #e7d6ba;
+  padding: 12px 2px;
+  border-radius: 16px;
+  gap: 5px;
+  box-shadow: 0 3px 0 #e5cda766;
+}
+.sheet .toolGrid button:nth-child(3n + 2) {
+  --tone: #96412a;
+  --paper: #ffe0c2;
+}
+.sheet .toolGrid button:nth-child(3n) {
+  --tone: #4f588e;
+  --paper: #e3e6ff;
+}
+.sheet .toolGrid button:nth-child(4),
+.sheet .toolGrid button:nth-child(9) {
+  --tone: #276587;
+  --paper: #d9f2ff;
+}
+.sheet .toolGrid button:nth-child(5),
+.sheet .toolGrid button:nth-child(10) {
+  --tone: #916016;
+  --paper: #ffecb4;
+}
+.sheet .toolGrid button:nth-child(7),
+.sheet .toolGrid button:nth-child(12) {
+  --tone: #9e4256;
+  --paper: #fce0e3;
+}
+.toolGrid span {
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  width: 56px;
+  height: 43px;
+  border-radius: 40% 50% 45% 50%/55% 42% 57% 48%;
+}
+.toolGrid span svg {
+  color: var(--tone);
+  font-size: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toolGrid button:hover svg {
+    animation: wiggle 0.48s ease-in-out;
+  }
+}
+@keyframes wiggle {
+  35% {
+    transform: rotate(-12deg) scale(1.08);
+  }
+  70% {
+    transform: rotate(8deg);
+  }
+}
+.rosterSetup {
+  display: grid;
+  gap: 12px;
+}
+.rosterLinks strong,
+.rosterActions label,
+.sheet .seatControls label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-direction: row;
+  white-space: nowrap;
+}
+.sheet .rosterActions label {
+  flex-direction: row;
+}
+.rosterActions input {
+  width: 72px;
+}
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.totals div {
+  padding: 8px 0;
+  border-radius: 16px;
+  color: #55483e;
+  background: #f5e7cd;
+}
+.totals div:nth-child(2) {
+  background: #d7f1e7;
+  color: #156359;
+}
+.totals div:nth-child(3) {
+  background: #ffe1cf;
+  color: #993c23;
+}
+.totals b {
+  display: block;
+  font-size: 2.3em;
+  line-height: 1.2;
+}
+.wide .totals {
+  font-size: clamp(18px, min(4vw, 8vh), 52px);
+}
+.wide .totals div {
+  padding: 4vh 0;
+}
+.rollList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(79px, 1fr));
+  gap: 7px;
+  max-height: 34dvh;
+  overflow: auto;
+  padding: 3px;
+}
+.rollList button,
+.seat {
+  color: #1d6859;
+  line-height: 1.35;
+  background: #e3f4e9;
+  border: 1px solid #aacfc3;
+  padding: 8px 3px;
+  min-height: 42px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-width: 0;
+}
+.rollList button svg,
+.seat svg {
+  flex-shrink: 0;
+  font-size: 0.85em;
+}
+.seatMap {
+  background: #f9edd5;
+  border-radius: 20px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lectern {
+  width: 28%;
+  min-width: 100px;
+  justify-self: center;
+  text-align: center;
+  background: #396b61;
+  color: white;
+  border: 3px solid #d6b084;
+  border-radius: 9px;
+  padding: 5px;
+  font-size: 1.1em;
+}
+.seatScroller {
+  overflow-x: auto;
+  padding: 3px 2px 6px;
+}
+.seatRows {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 9px;
+  min-width: calc(var(--cols) * 72px);
+}
+.seat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fffdf4;
+  color: #643720;
+  border-color: #e2c6a1;
+  box-shadow: 0 3px 0 #e2c6a1;
+  min-height: 46px;
+  text-align: center;
+}
+.sheet .seat.pinned,
+.sheet .seat.pinned[aria-pressed='true'] {
+  background: #d9eee8;
+  color: #1a5a4b;
+  box-shadow: 0 3px 0 #a5c9b9;
+  border-color: #a5c9b9;
+}
+.sheet .seat.pinned[aria-disabled='true'] {
+  cursor: default;
+}
+.seatControls {
+  align-items: center;
+}
+.presenting .seat {
+  padding: 4px;
+  font-size: clamp(16px, min(15vw / var(--cols), (88dvh - 255px) / var(--rows) / 1.5), 34px);
+  min-height: clamp(32px, (88dvh - 235px) / var(--rows) - 9px, 76px);
+}
+.sheet header:has(.expand) {
+  flex-wrap: wrap;
+}
+.sheet header .expand {
+  align-self: center;
+}
+@media (max-width: 430px) {
+  .sheet header:has(.expand) {
+    gap: 5px;
+    padding: 10px;
+  }
+  .sheet header:has(.expand) h2 {
+    font-size: 18px;
+  }
+  .sheet header .expand {
+    font-size: 13px;
+    padding: 4px 7px;
+  }
+  .sheet header .expand svg {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .seatMap {
+    padding: 8px;
+    gap: 7px;
+  }
+  .seatRows {
+    gap: 5px;
+    min-width: calc(var(--cols) * 40px);
+  }
+  .seat.pinned {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .seat:has(span) {
+    padding: 5px 1px;
+  }
+  .presenting .seat {
+    padding: 3px 1px;
+    font-size: 14px;
+  }
+  .seat {
+    font-size: 14px;
+  }
+  .rollList button {
+    gap: 4px;
+  }
+  .sheet .rosterLinks,
+  .sheet .rosterActions,
+  .rosterSetup .entry {
+    flex-wrap: wrap;
+  }
+}

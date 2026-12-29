@@ -21,6 +21,9 @@ for (const [path, topic] of [
   ['exam-schedule/', '整日考程表'],
   ['break-timer/', '中場休息倒數'],
   ['exam-timer/', '監考投影'],
+  ['seating-chart/', '線上座位表'],
+  ['attendance/', '課堂點名表'],
+  ['presentation-timer/', '報告計時器'],
   ['classroom/', '隨機抽籤'],
   ['pomodoro/', '線上番茄鐘'],
 ]) {
@@ -45,9 +48,12 @@ for (const [path, topic] of [
     assert.equal(breadcrumb.itemListElement.at(-1).item, url)
   }
   assert.equal(schema.url, url)
+  assert.ok(html.includes('href="/classroom/"') || path === 'classroom/', url + ' links')
   assert.equal(schema.description, description)
   assert.ok(html.includes('<meta property="og:image" content="' + schema.image + '">'))
   assert.ok((await read(schema.image.slice(base.length))).length > 1024)
   assert.ok(html.match(/<h1>(.+?)<\/h1>/)?.[1].includes(topic), url + ' heading')
   console.log('OK', url, title)
 }
+
+assert.equal([...sitemap.matchAll(/<loc>/g)].length, titles.size)

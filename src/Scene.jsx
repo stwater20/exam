@@ -1,5 +1,5 @@
 import React, { memo } from 'react'
-import { Landscape } from './Landscapes'
+import { Landscape, illustrated } from './Landscapes'
 
 function Sun() {
   return (
@@ -84,7 +84,7 @@ export const Scene = memo(function Scene({ theme, animate, quiet }) {
       aria-hidden="true"
       key={theme}
     >
-      {theme === 'lake' || theme === 'lantern' ? (
+      {illustrated(theme) ? (
         <Landscape theme={theme} />
       ) : (
         <>

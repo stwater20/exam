@@ -365,3 +365,118 @@
     text-wrap: balance;
   }
 }
+.templateLibrary {
+  background: #f7eedb;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.templateLibrary summary {
+  cursor: pointer;
+  color: #8a4123;
+}
+.templateLibrary > :not(summary) {
+  margin-top: 10px;
+}
+.templateLibrary small {
+  display: block;
+}
+.templateLibrary button.soft {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+  max-width: calc(100% - 50px);
+}
+.app[data-theme='garden'] {
+  --paper: #ffede2;
+  --wash: #fff9ed;
+  --timer: #593343;
+  --ink: #543144;
+  --light: #654150;
+  --brand: #dc5948;
+  --bar: #c9575a;
+  --flare: #ffa47b;
+  --gold: #e47f49;
+  --accent: #a43825;
+}
+.sails {
+  animation: windmill 32s linear infinite;
+}
+@keyframes windmill {
+  from {
+    transform: rotate(-25deg);
+  }
+  to {
+    transform: rotate(335deg);
+  }
+}
+.bunnyNod,
+.bunnyEar {
+  transform-origin: bottom center;
+  transform-box: fill-box;
+}
+.bunnyNod {
+  animation: sniff 5s ease-in-out infinite;
+}
+.bunnyEar {
+  animation: twitch 6s ease-in-out infinite;
+}
+.gardenPetal {
+  animation: petalFall 19s ease-in-out infinite;
+}
+@keyframes sniff {
+  0%,
+  35%,
+  58%,
+  100% {
+    transform: translateY(0);
+  }
+  44%,
+  53% {
+    transform: translateY(4px) rotate(-4deg);
+  }
+  49% {
+    transform: translateY(1px);
+  }
+}
+@keyframes twitch {
+  0%,
+  72%,
+  86%,
+  100% {
+    transform: rotate(0deg);
+  }
+  79% {
+    transform: rotate(14deg);
+  }
+}
+@keyframes petalFall {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.65;
+  }
+  25% {
+    transform: translate(3%, 12%);
+  }
+  50% {
+    transform: translate(-2%, 30%);
+  }
+  75% {
+    transform: translate(2%, 42%);
+    opacity: 0.65;
+  }
+  98%,
+  100% {
+    transform: translate(-1%, 58%);
+    opacity: 0;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .scene .world .bunny {
+    transform-origin: 100% 88%;
+    transform: scale(1.48);
+  }
+}

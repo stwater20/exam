@@ -10,6 +10,7 @@ export const views = [
   ['dream', '晚安星球'],
   ['lake', '晨光鴨鴨湖'],
   ['lantern', '山城天燈'],
+  ['garden', '兔兔風車花園'],
   ['paper', '奶油白'],
   ['black', '黑底白字'],
 ]
@@ -20,7 +21,7 @@ export function Icon({ label, icon: Glyph, className = '', ...props }) {
     </button>
   )
 }
-export function Dialog({ title, back, close, children, wide = false, visible = true }) {
+export function Dialog({ title, back, close, children, action, wide = false, visible = true }) {
   const ref = useRef()
   const titleId = useId()
   useEffect(() => {
@@ -46,6 +47,7 @@ export function Dialog({ title, back, close, children, wide = false, visible = t
         <header>
           {back && <Icon label="返回" icon={ChevronLeft} onClick={back} />}
           <h2 id={titleId}>{title}</h2>
+          {action}
           <Icon icon={X} label="關閉" onClick={close} />
         </header>
         <div className="sheetBody">{children}</div>

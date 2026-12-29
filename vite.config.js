@@ -19,7 +19,7 @@ function render(html, page) {
   const intro = `<main style="max-width:40rem;margin:auto;padding:12vh 6vw;line-height:1.8">
 <h1>${heading}</h1><p>${description}</p><p>${help}</p>
 <noscript>請開啟 JavaScript 以使用互動工具。</noscript>
-<p>${other} · <a href="/exam-schedule/">整日考程表</a> · <a href="/break-timer/">休息倒數</a> · <a href="/exam-timer/">監考投影指南</a> · <a href="/classroom/">課堂抽籤與隨機分組</a> · <a href="/pomodoro/">線上番茄鐘</a></p>
+<p>${other} · <a href="/exam-schedule/">整日考程表</a> · <a href="/break-timer/">休息倒數</a> · <a href="/exam-timer/">監考投影指南</a> · <a href="/classroom/">課堂抽籤與隨機分組</a> · <a href="/presentation-timer/">報告計時器</a> · <a href="/seating-chart/">隨機座位表</a> · <a href="/attendance/">課堂點名表</a> · <a href="/pomodoro/">線上番茄鐘</a></p>
 </main>`
   return html.replace('<!-- page-head -->', head).replace('<!-- page-intro -->', intro)
 }

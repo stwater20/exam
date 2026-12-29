@@ -43,7 +43,9 @@ import {
 } from './time'
 import { load, save, Dialog, Icon, chime, enableAudio, hub, coffee, views } from './shared'
 import { Themes, Settings as Preferences, Guide, Share, Subject, Plan } from './Panels'
-import Classroom, { classroomData } from './Classroom'
+import { pomodoro, reportPlan } from './plans'
+import { downloadCsv } from './roster'
+import Classroom, { classroomData, rosterTools } from './Classroom'
 import { Scene, Ornament } from './Scene'
 import Display from './Display'
 import { appPages, modeForPath, updateMetadata } from './seo'
@@ -57,7 +59,7 @@ const defaults = {
   theme: 'lake',
   rotate: false,
   delay: 60,
-  playlist: ['meadow', 'train', 'sea', 'dream', 'lake', 'lantern'],
+  playlist: views.slice(0, -2).map(([id]) => id),
   warnings: [5, 1],
   sound: true,
   tone: 'bell',
@@ -72,14 +74,13 @@ const params = new URLSearchParams(location.search)
 const fromLink = Number(params.get('seconds'))
 const initial = load('timer', ready())
 const linked = !inspect(initial, Date.now()).active && !initial.paused
+function initialPanel(suggested) {
+  if (suggested) return 'edit'
+  const tool = params.get('tool')
+  if (rosterTools.includes(tool)) return tool
+  return ['report', 'tools', 'schedule'].find((key) => params.has(key)) || ''
+}
 const blankWatch = { anchor: null, offset: 0, laps: [] }
-const pomodoro = () => ({
-  stages: Array.from({ length: 8 }, (_, i) => ({
-    name: i % 2 ? '休息' : '專注',
-    ms: (i % 2 ? 5 : 25) * minute,
-  })),
-  parallel: [],
-})
 const nav = [
   ['timer', Hourglass, '倒數計時'],
   ['watch', Timer, '碼錶'],
@@ -89,6 +90,7 @@ const nav = [
 ]
 const titles = {
   plan: '計時設定',
+  report: '報告計時設定',
   schedule: '整日考程表',
   leaveDay: '結束考程投影',
   subject: '考試名稱與公告',
@@ -195,15 +197,13 @@ function App() {
     return () => window.removeEventListener('popstate', sync)
   }, [])
   const [face, analog] = useState(false)
-  const [name, setName] = useState(() => load('subject', '期中考試'))
-  const [note, setNote] = useState(() => load('note', ''))
+  const [subject, setName] = useState(() => load('subject', '期中考試'))
+  const [announcement, setNote] = useState(() => load('note', ''))
   const [suggested, suggest] = useState(() => {
     const minutes = Number(params.get('break'))
     return mode === 'display' && [5, 10, 15, 20, 30].includes(minutes) ? minutes : null
   })
-  const [panel, open] = useState(
-    suggested ? 'edit' : params.has('tools') ? 'tools' : params.has('schedule') ? 'schedule' : '',
-  )
+  const [panel, open] = useState(() => initialPanel(suggested))
   useEffect(() => {
     if (panel !== 'edit') suggest(null)
   }, [panel])
@@ -224,6 +224,8 @@ function App() {
     display = mode === 'display'
   const s = inspect(timer, now),
     p = timer.plan
+  const name = p.activity?.name ?? subject
+  const note = p.activity?.note ?? announcement
   const multi = p.stages.length > 1
   const scheduled = isTimer && p.schedule
   const session = scheduled && scheduleLabel(s, p)
@@ -326,9 +328,9 @@ function App() {
     return () => clearTimeout(id)
   }, [prefs.rotate, prefs.delay, prefs.playlist, prefs.theme, panel === 'theme'])
   useEffect(() => {
-    save('subject', name)
-    save('note', note)
-  }, [name, note])
+    save('subject', subject)
+    save('note', announcement)
+  }, [subject, announcement])
   const awake = prefs.awake && (s.active || !!watch.anchor || full || clock || display)
   useEffect(() => {
     if (!awake || !navigator.wakeLock) return
@@ -778,7 +780,13 @@ function App() {
         panel !== 'edit' &&
         (titles[panel] ? (
           <Dialog key={panel} title={titles[panel]} close={close}>
-            {panel === 'plan' && <Plan timer={timer} apply={apply} schedule={() => open('schedule')} />}
+            {['plan', 'report'].includes(panel) && (
+              <Plan
+                plan={panel === 'report' ? reportPlan() : p}
+                apply={apply}
+                schedule={() => open('schedule')}
+              />
+            )}
             {panel === 'schedule' && <Schedule current={p.schedule} apply={apply} />}
             {panel === 'leaveDay' && (
               <>
@@ -798,8 +806,11 @@ function App() {
                 name={name}
                 note={note}
                 apply={(n, v) => {
-                  setName(n)
-                  setNote(v)
+                  if (p.activity) setTimer({ ...timer, plan: { ...p, activity: { name: n, note: v } } })
+                  else {
+                    setName(n)
+                    setNote(v)
+                  }
                   select('timer')
                   close()
                 }}
@@ -818,6 +829,23 @@ function App() {
               />
             )}
             {panel === 'share' && <Share timer={timer} theme={prefs.theme} page={page} />}
+            {panel === 'laps' && (
+              <button
+                className="soft"
+                onClick={() =>
+                  downloadCsv('分圈紀錄', [
+                    ['圈數', '單圈秒數', '累計秒數'],
+                    ...watch.laps.map((t, i) => [
+                      i + 1,
+                      ((t - (watch.laps[i - 1] || 0)) / 1000).toFixed(2),
+                      (t / 1000).toFixed(2),
+                    ]),
+                  ])
+                }
+              >
+                下載分圈 CSV
+              </button>
+            )}
             {panel === 'laps' &&
               watch.laps.map((t, i) => (
                 <div className="lap" key={i}>

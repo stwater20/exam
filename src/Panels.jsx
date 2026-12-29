@@ -2,8 +2,9 @@ import React, { useState } from 'react'
 import { Check, Plus, Trash2, AudioLines, Copy, Coffee, BookOpen } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { minute, wallTime, nextTime, basic, duration } from './time'
-import { Icon, Switch, views, enableAudio, chime, coffee, hub } from './shared'
-import { Landscape } from './Landscapes'
+import { validPlan, reportPlan, pomodoro } from './plans'
+import { Icon, load, save, Switch, views, enableAudio, chime, coffee, hub } from './shared'
+import { Landscape, illustrated } from './Landscapes'
 import { timerPage, appPages } from './seo'
 
 export function Subject({ name, note, apply }) {
@@ -34,8 +35,21 @@ export function Subject({ name, note, apply }) {
 }
 
 const tabs = ['倒數時長', '指定結束', '分段計時', '多組計時']
-export function Plan({ timer, apply, schedule }) {
-  const plan = timer.plan
+export function Plan({ plan, apply, schedule }) {
+  const [library, setLibrary] = useState(() => {
+    const data = load('plans', [])
+    return Array.isArray(data)
+      ? data.filter((x) => typeof x?.label === 'string' && validPlan(x.plan)).slice(0, 12)
+      : []
+  })
+  const [label, setLabel] = useState('')
+  const [feedback, tell] = useState('')
+  const [activity, setActivity] = useState(plan.activity)
+  const choosePreset = (preset) => {
+    setActivity(preset.activity)
+    setStages(preset.stages)
+    error('')
+  }
   const [tab, setTab] = useState(plan.stages.length > 1 ? 2 : plan.parallel.length ? 3 : 0)
   const [stages, setStages] = useState(
     plan.stages.length > 1
@@ -56,23 +70,51 @@ export function Plan({ timer, apply, schedule }) {
   const [time, setTime] = useState(wallTime(Date.now() + minute * 5, false))
   const [until, setUntil] = useState(wallTime(Date.now() + length, false))
   const [err, error] = useState('')
+  const writeLibrary = (rows, message) => {
+    save('plans', rows)
+    if (JSON.stringify(load('plans', null)) !== JSON.stringify(rows))
+      return error('無法儲存，請確認瀏覽器允許本機儲存。')
+    setLibrary(rows)
+    error('')
+    tell(message)
+    setLabel('')
+  }
+  const current = (now) =>
+    tab === 2
+      ? { stages, parallel: [], ...(activity ? { activity } : {}) }
+      : tab === 3
+        ? { ...basic(length), parallel: groups }
+        : basic(tab === 1 ? nextTime(until, now) - now : length)
+  function storePlan(e) {
+    tell('')
+    if (!e.currentTarget.form.reportValidity()) return
+    const value = current(Date.now())
+    if (!validPlan(value)) return error('每段至少 1 秒，總長最多 24 小時。')
+    const key = label.trim()
+    if (!key) return error('請先填寫範本名稱。')
+    const rest = library.filter((x) => x.label !== key)
+    if (rest.length >= 12) return error('已存 12 份，請先刪除一份，或用同名覆蓋。')
+    if (rest.length !== library.length && !window.confirm('覆蓋同名範本「' + key + '」？')) return
+    const plan = { stages: value.stages, parallel: value.parallel }
+    if (activity && tab === 2) plan.activity = { name: activity.name, note: '' }
+    writeLibrary([{ label: key, plan }, ...rest], '已儲存「' + key + '」')
+  }
+  function restore({ label, plan }) {
+    setTab(plan.stages.length > 1 ? 2 : plan.parallel.length ? 3 : 0)
+    setLength(plan.stages[0].ms)
+    if (plan.stages.length > 1) choosePreset(plan)
+    if (plan.parallel.length) setGroups(plan.parallel)
+    setLater(false)
+    error('')
+    setLabel(label)
+    tell('已載入「' + label + '」，套用後生效。')
+  }
   const submit = (e) => {
     e.preventDefault()
     const now = Date.now()
     const start = later && tab !== 1 ? nextTime(time, now) : null
-    const value =
-      tab === 2
-        ? { stages, parallel: [] }
-        : tab === 3
-          ? { ...basic(length), parallel: groups }
-          : basic(tab === 1 ? nextTime(until, now) - now : length)
-    if (
-      [...value.stages, ...value.parallel].some(
-        (x) => !Number.isFinite(x.ms) || x.ms < 1000 || x.ms > 86400000,
-      ) ||
-      value.stages.reduce((n, x) => n + x.ms, 0) > 86400000
-    )
-      return error('每段至少 1 秒，總長最多 24 小時。')
+    const value = current(now)
+    if (!validPlan(value)) return error('每段至少 1 秒，總長最多 24 小時。')
     apply(value, tab === 1 ? now : start)
   }
   function rows(values, change, isGroup) {
@@ -190,29 +232,35 @@ export function Plan({ timer, apply, schedule }) {
             <button
               type="button"
               onClick={() =>
-                setStages([
-                  { name: '讀題', ms: 5 * minute },
-                  { name: '作答', ms: 50 * minute },
-                  { name: '檢查', ms: 5 * minute },
-                ])
+                choosePreset({
+                  stages: [
+                    { name: '讀題', ms: 5 * minute },
+                    { name: '作答', ms: 50 * minute },
+                    { name: '檢查', ms: 5 * minute },
+                  ],
+                })
               }
             >
               考試流程
             </button>
-            <button
-              type="button"
-              onClick={() =>
-                setStages(
-                  Array.from({ length: 8 }, (_, i) => ({
-                    name: i % 2 ? '休息' : '專注',
-                    ms: (i % 2 ? 5 : 25) * minute,
-                  })),
-                )
-              }
-            >
+            <button type="button" onClick={() => choosePreset(reportPlan())}>
+              小組報告
+            </button>
+            <button type="button" onClick={() => choosePreset(pomodoro())}>
               番茄鐘 × 4
             </button>
           </div>
+          {activity && (
+            <label>
+              活動名稱
+              <input
+                value={activity.name}
+                required
+                maxLength={30}
+                onChange={(e) => setActivity({ ...activity, name: e.target.value })}
+              />
+            </label>
+          )}
           {rows(stages, setStages, false)}
           <small>共 {duration(stages.reduce((n, s) => n + s.ms, 0))}，依序自動換段。</small>
         </>
@@ -252,6 +300,53 @@ export function Plan({ timer, apply, schedule }) {
           )}
         </>
       )}
+      <details className="templateLibrary">
+        <summary>常用計時範本（{library.length} / 12）</summary>
+        <small>
+          只存在這個瀏覽器。可保存時間與階段名稱，不會儲存預約時間或公告。套用一般倒數仍沿用目前的科目和公告。
+        </small>
+        {library.map((item) => (
+          <div className="entry" key={item.label}>
+            <button className="soft" type="button" onClick={() => restore(item)}>
+              載入「{item.label}」
+            </button>
+            <Icon
+              label={'刪除範本 ' + item.label}
+              icon={Trash2}
+              onClick={() => {
+                if (window.confirm('刪除「' + item.label + '」？'))
+                  writeLibrary(
+                    library.filter((x) => x !== item),
+                    '已刪除「' + item.label + '」',
+                  )
+              }}
+            />
+          </div>
+        ))}
+        {tab === 1 ? (
+          <small>指定結束時間無法存成範本，請先選擇時長。</small>
+        ) : (
+          <div className="entry">
+            <input
+              aria-label="範本名稱"
+              placeholder="範本名稱"
+              maxLength={24}
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  storePlan(e)
+                }
+              }}
+            />
+            <button type="button" className="soft" onClick={storePlan}>
+              儲存範本
+            </button>
+          </div>
+        )}
+        {feedback && <small role="status">{feedback}</small>}
+      </details>
       {err && <span role="alert">{err}</span>}
       <button className="primary">{tab === 1 ? '立即倒數' : later ? '預約開始' : '套用設定'}</button>
       <button type="button" className="soft" onClick={schedule}>
@@ -393,7 +488,7 @@ export function Themes({ prefs, update }) {
                 })
               }
             >
-              {id === 'lake' || id === 'lantern' ? (
+              {illustrated(id) ? (
                 <span>
                   <Landscape theme={id} />
                 </span>
@@ -503,6 +598,15 @@ export const Guide = React.memo(function Guide({ page }) {
       </a>
       <a href="/classroom/" target="_blank" rel="noopener">
         <BookOpen /> 課堂隨機抽籤、點名與分組
+      </a>
+      <a href="/seating-chart/" target="_blank" rel="noopener">
+        <BookOpen /> 教室座位表與隨機排座
+      </a>
+      <a href="/attendance/" target="_blank" rel="noopener">
+        <BookOpen /> 課堂點名表與出席紀錄
+      </a>
+      <a href="/presentation-timer/" target="_blank" rel="noopener">
+        <BookOpen /> 報告計時器與口試流程
       </a>
       <a href="/pomodoro/" target="_blank" rel="noopener">
         <BookOpen /> 線上番茄鐘與讀書計時

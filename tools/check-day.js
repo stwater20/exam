@@ -113,7 +113,15 @@ try {
   )
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1))
   await page.context().setOffline(true)
-  for (const pageName of ['clock/', 'stopwatch/', 'break-timer/', 'exam-schedule/']) {
+  for (const pageName of [
+    'clock/',
+    'stopwatch/',
+    'break-timer/',
+    'exam-schedule/',
+    'attendance/',
+    'seating-chart/',
+    'presentation-timer/',
+  ]) {
     const res = await page.goto(root + pageName)
     assert.equal(res.status(), 200)
     await page.locator('main').waitFor()
